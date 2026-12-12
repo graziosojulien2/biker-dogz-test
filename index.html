@@ -460,7 +460,20 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .row .op.hid .q{font-family:"Alfa Slab One";font-size:30px;color:#9cf0b9;line-height:1}
 .row .op.hid .nm{position:static;background:none;color:var(--mute);font-size:12px}
 .score .opn{font-weight:700;font-size:14px;color:var(--mute);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ===== vidéo d'intro ===== */
+.intro{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:#000;overflow:hidden;transition:opacity .6s}
+.intro.out{opacity:0;pointer-events:none}
+.intro::before{content:"";position:absolute;inset:-40px;background:url(media/intro.jpg) center/cover;filter:blur(28px) brightness(.45);transform:scale(1.1)}
+.intro video{position:relative;width:100%;height:100%;object-fit:contain;background:transparent}
+.istart{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;cursor:pointer;background:radial-gradient(circle at 50% 45%,#0006,#000d 75%)}
+.istart img{width:min(78vw,420px);filter:drop-shadow(0 10px 30px #000)}
+.istart .btn{font-size:20px;min-height:58px;padding:12px 28px;animation:ipulse 1.6s ease-in-out infinite}
+@keyframes ipulse{50%{transform:scale(1.06);box-shadow:inset 0 1px 0 #fff6,0 3px 0 #6b4308,0 0 34px #f2b632aa}}
+.istart small{color:#d8c9b0;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.iskip{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));min-height:44px;padding:8px 18px;border-radius:999px;font-weight:800;font-size:16px;letter-spacing:.04em;color:#fff;background:#000a;box-shadow:inset 0 0 0 1px #ffffff55;backdrop-filter:blur(6px)}
+.iskip[hidden]{display:none}
 </style>
+<div id="intro" class="intro" aria-label="Vidéo d'introduction"><video id="introV" playsinline webkit-playsinline preload="auto" poster="media/intro.jpg" src="media/intro.mp4"></video><div class="istart" id="iStart" role="button" tabindex="0"><img src="img/logo.webp" alt="BIKER DOGZ"><button class="btn" type="button">Touche pour démarrer</button><small>Son activé · monte le volume</small></div><button class="iskip" id="iSkip" type="button" hidden>Passer ›</button></div>
 <div style="position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;padding:1px 10px;border-radius:999px;background:#c8102e;color:#fff;font:800 12px sans-serif;letter-spacing:.08em;pointer-events:none">VERSION D'ESSAI</div>
 <div id="app">
   <header class="top"><img src="img/logo.webp" alt="BIKER DOGZ"><span class="sp"></span><span class="chip" id="hdrPts" title="Points de garage"><b>0</b></span><span class="chip" id="hdrPk" title="Boosters disponibles"><b>0</b></span></header>

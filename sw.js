@@ -1,5 +1,5 @@
 /* BIKER DOGZ — fonctionnement hors ligne et mises à jour */
-const VERSION = '20261212135131';
+const VERSION = '20261212140255';
 const CORE = 'bdz-core-' + VERSION;
 const IMG = 'bdz-img-v1';
 const LIB = 'bdz-lib-v1';
@@ -18,6 +18,7 @@ const cacheFirst = (name, req) => caches.open(name).then(c => c.match(req).then(
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
+  if (u.pathname.endsWith('.mp4')) return;
   if (u.origin === location.origin) {
     if (u.pathname.includes('/img/') && !/icon|favicon|logo|\/m\d/.test(u.pathname)) return e.respondWith(cacheFirst(IMG, req));
     if (req.mode === 'navigate') return e.respondWith(caches.open(CORE).then(c => c.match(u.pathname.endsWith('installer.html') ? 'installer.html' : 'index.html').then(hit => hit || fetch(req))));

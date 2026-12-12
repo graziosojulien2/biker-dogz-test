@@ -1669,5 +1669,23 @@ async function navTour() {
   window.scrollCue = req;
 })();
 
+/* ---------- vidéo d'intro à chaque ouverture ---------- */
+(function intro() {
+  const box = document.getElementById('intro'); if (!box) return;
+  const v = document.getElementById('introV'), start = document.getElementById('iStart'), skip = document.getElementById('iSkip');
+  let done = false;
+  const finish = () => { if (done) return; done = true; box.classList.add('out'); try { v.pause(); } catch (e) {} setTimeout(() => { box.remove(); }, 650); };
+  const go = () => {
+    if (start.hidden) return; start.hidden = true; start.style.display = 'none';
+    try { if (typeof ac === 'function') ac(); } catch (e) {}
+    v.muted = false; v.currentTime = 0;
+    const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(finish); });
+    setTimeout(() => { skip.hidden = false; }, 800);
+  };
+  start.addEventListener('click', go); start.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  skip.addEventListener('click', e => { e.stopPropagation(); finish(); });
+  v.addEventListener('ended', finish); v.addEventListener('error', () => { if (start.hidden) finish(); });
+})();
+
 boot();
 }
