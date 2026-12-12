@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function defi(d) { return get(/databases/$(database)/documents/defis/$(d)).data; }
+
+    // Sauvegarde de chaque joueur : accessible uniquement par lui.
+    match /joueurs/{uid} {
+      allow read, delete: if signed() && request.auth.uid == uid;
+      allow create, update: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'nom', 'email', 'maj'])
+        && request.resource.data.save is string
+        && request.resource.data.save.size() < 300000;
+    }
+    // Profil public minimal (prénom, code ami, niveau) : lisible par les joueurs connectés.
+    match /profils/{uid} {
+      allow read: if signed();
+      allow write: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() < 40;
+    }
+    // Codes amis : créés une seule fois, jamais modifiés.
+    match /codes/{code} {
+      allow read: if signed();
+      allow create: if signed() && code.matches('BDZ-[A-Z0-9]{4}')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+    }
+    // Défis entre amis.
+    match /defis/{d} {
+      allow read: if signed() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+      allow create: if signed() && request.resource.data.a == request.auth.uid && request.resource.data.b != request.auth.uid
+        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub'])
+        && request.resource.data.fa == false && request.resource.data.fb == false;
+      allow update: if signed() && (
+        (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fa', 'vua'])
+          && (request.resource.data.fa == resource.data.fa || existsAfter(/databases/$(database)/documents/defis/$(d)/places/$(request.auth.uid))))
+        || (resource.data.b == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fb', 'vub'])
+          && (request.resource.data.fb == resource.data.fb || existsAfter(/databases/$(database)/documents/defis/$(d)/places/$(request.auth.uid)))));
+      // Placements secrets : lisibles par l'adversaire seulement quand les deux ont validé.
+      match /places/{p} {
+        allow create: if signed() && p == request.auth.uid && (defi(d).a == p || defi(d).b == p)
+          && request.resource.data.keys().hasOnly(['team']) && request.resource.data.team is list && request.resource.data.team.size() == 5;
+        allow read: if signed() && (p == request.auth.uid
+          || ((defi(d).a == request.auth.uid || defi(d).b == request.auth.uid)
+            && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).a))
+            && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).b))));
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
