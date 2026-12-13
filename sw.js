@@ -1,5 +1,5 @@
 /* BIKER DOGZ — fonctionnement hors ligne et mises à jour */
-const VERSION = '20261213151528';
+const VERSION = '20261213151546';
 const CORE = 'bdz-core-' + VERSION;
 const IMG = 'bdz-img-v1';
 const LIB = 'bdz-lib-v1';
@@ -12,7 +12,9 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('message', e => { if (e.data === 'maj') self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bdz-core-') && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bdz-core-') && k !== CORE).map(k => caches.delete(k))))
+    .then(() => caches.open(IMG)).then(c => c.keys().then(ks => Promise.all(ks.filter(r => r.url.includes('/img/s/')).map(r => c.delete(r))))) // pilotes de course : toujours la dernière version
+    .then(() => self.clients.claim()));
 });
 const cacheFirst = (name, req) => caches.open(name).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; })));
 self.addEventListener('fetch', e => {
