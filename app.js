@@ -149,6 +149,8 @@ function tickFree() {
   if (f.stock >= FREE_MAX) f.t = now;
 }
 const packs = () => { tickFree(); return st.free.stock + st.bonus; };
+const BUY_PRICE = 200, BUY_MAX = 2;
+function buyLeft() { const t = today(); if (!st.buy || st.buy.d !== t) st.buy = { d: t, n: 0 }; return Math.max(0, BUY_MAX - st.buy.n); }
 function nextFreeIn() { tickFree(); return st.free.stock >= FREE_MAX ? 0 : st.free.t + H12 - Date.now(); }
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${h}h ${String(m).padStart(2, '0')}min ${String(x).padStart(2, '0')}s`; };
 
@@ -464,7 +466,7 @@ function viewGarage() {
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
-    <details class="reset"><summary>Recommencer à zéro</summary><p class="note">Efface toute ta collection, tes points et tes victoires.</p><button class="btn ghost" id="rst">Tout effacer</button> <span id="rstC"></span></details></div>
+    </div>
   </section>`;
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
@@ -476,7 +478,6 @@ function viewGarage() {
   $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
-  $('#rst').onclick = () => { $('#rstC').innerHTML = '<button class="btn red" id="rst2">Confirmer l\'effacement</button>'; $('#rst2').onclick = () => { st = fresh(); save(); route('garage'); }; };
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -517,7 +518,7 @@ function viewBoosters() {
           <div class="bclock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="gtr"/><circle cx="60" cy="60" r="${R}" class="gfl" id="clkR" style="stroke-dasharray:${C};stroke-dashoffset:${C}"/></svg>
             <div class="bct"><small id="clkL">${ms0 ? 'Prochain dans' : 'Stock plein'}</small><b id="clkT">${ms0 ? fmt(ms0).replace(/ \d+s$/, '') : '2 / 2'}</b><small id="clkS">${ms0 ? fmt(ms0).match(/\d+s$/)[0] : 'Ouvre-en un !'}</small></div></div>
         </div>
-        ${st.bonus ? `<div class="bwon"><span class="minipk sm"><img src="img/logo.webp" alt=""></span><span><b>+${st.bonus} booster${st.bonus > 1 ? 's' : ''} gagné${st.bonus > 1 ? 's' : ''}</b> en jouant, en plus de la limite de 2.</span></div>` : ''}
+        ${st.bonus ? `<div class="bwon"><span class="minipk sm"><img src="img/logo.webp" alt=""></span><span><b>+${st.bonus} booster${st.bonus > 1 ? 's' : ''} en réserve</b> (gagnés ou achetés), en plus de la limite de 2.</span></div>` : ''}
         <p class="note">Un booster gratuit toutes les 12 heures, 2 en réserve au maximum : passe au moins une fois par jour pour ne rien perdre.</p></div>
       <div class="bpanel"><div class="bph"><b>Gagner plus de boosters</b></div>
         <div class="bways">
@@ -529,6 +530,9 @@ function viewBoosters() {
           <div><i>♛</i><b>The King</b><span>+5 si tu le bats</span></div>
         </div></div>
     </div>
+    <div class="bpanel bbuy"><div class="bph"><b>Acheter un booster</b><span>${buyLeft()} achat${buyLeft() > 1 ? 's' : ''} restant${buyLeft() > 1 ? 's' : ''} aujourd'hui</span></div>
+      <div class="bbrow"><span class="minipk"><img src="img/logo.webp" alt=""></span><div><b>${BUY_PRICE} points garage</b><p class="note">2 achats par jour au maximum. Le booster acheté va dans ta réserve : tu l'ouvres quand tu veux.</p></div></div>
+      <button class="btn ${buyLeft() && st.points >= BUY_PRICE ? '' : 'ghost'}" id="buyPk" ${buyLeft() && st.points >= BUY_PRICE ? '' : 'disabled'}>${!buyLeft() ? 'Limite atteinte · reviens demain' : st.points < BUY_PRICE ? `Il te manque ${BUY_PRICE - st.points} points` : `Acheter pour ${BUY_PRICE} points`}</button></div>
     <div class="bpanel"><div class="bph"><b>Recycler les doublons</b>${d.n ? `<span>${d.n} doublon${d.n > 1 ? 's' : ''} · ${d.pts} points</span>` : ''}</div>
       ${d.n ? `<div class="brec"><div class="cic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4l3-5M17 19h3l-3-5M12 4l2 4h-4z"/><path d="M7 14 4 9l4-1M17 14l3-5-4-1M9 19h6"/></svg></div><div><b>+${d.pts} points</b><p class="note">Garde ceux dont tu as besoin pour faire évoluer tes cartes : le recyclage en masse les retire tous (1 exemplaire est toujours conservé). Pour recycler carte par carte, ouvre-la dans la Collection.</p></div></div><button class="btn ghost" id="recy">Recycler tous les doublons</button>`
       : '<p class="note">Aucun doublon pour l\'instant. The King et les cartes Hommage ne se recyclent jamais.</p>'}</div>
@@ -555,20 +559,70 @@ function viewBoosters() {
     pk.addEventListener('pointerup', end); pk.addEventListener('pointercancel', () => { drag = null; pk.classList.remove('held'); pk.style.transform = ''; });
     pk.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && packs()) { e.preventDefault(); openPack(); } });
   }
+  const bb = $('#buyPk'); if (bb) bb.onclick = () => {
+    if (!buyLeft() || st.points < BUY_PRICE) return;
+    if (!bb.dataset.ok) { bb.dataset.ok = 1; bb.className = 'btn red'; bb.textContent = `Confirmer : payer ${BUY_PRICE} points`; setTimeout(() => { if (document.body.contains(bb) && bb.dataset.ok) { delete bb.dataset.ok; bb.className = 'btn'; bb.textContent = `Acheter pour ${BUY_PRICE} points`; } }, 4000); return; }
+    buyLeft(); st.points -= BUY_PRICE; st.buy.n++; st.bonus++; save(); hdr(); sfx('rare'); toast('+1 booster dans ta réserve'); route('boosters');
+  };
   const rb = $('#recy'); if (rb) rb.onclick = () => { if (rb.dataset.ok) return recycleAll(); rb.dataset.ok = 1; rb.className = 'btn red'; rb.textContent = `Confirmer : recycler ${d.n} doublon${d.n > 1 ? 's' : ''}`; setTimeout(() => { if (document.body.contains(rb)) { delete rb.dataset.ok; rb.className = 'btn ghost'; rb.textContent = 'Recycler tous les doublons'; } }, 4000); };
 }
 function oddsTable() {
   const cols = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
   return `<table class="odds"><thead><tr><th>Position</th>${cols.map(c => `<th style="color:${RCOL[c]}">${c}</th>`).join('')}</tr></thead><tbody>
   ${ODDS.map(o => `<tr><td>${o.lbl}</td>${cols.map(c => `<td>${o.t[c] ? o.t[c] + ' %' : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-  <p class="note">En carte 5, avant la rareté : <b>chacune des 5 cartes Hommage</b> (Gratzob, Alexandra, Nina, Noah, Quentin) 1 chance sur 5 000, soit environ 1 sur 1 000 pour en avoir une, <b>The King</b> et <b>The Queen</b> 1 chance sur 20 000 chacune. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
+  <p class="note">En carte 5, avant la rareté : <b>chacune des 5 cartes Hommage</b> (Gratzob, Alexandra, Nina, Noah, Quentin) 1 chance sur 5 000, soit environ 1 sur 1 000 pour en avoir une, <b>The King</b> et <b>The Queen</b> 1 chance sur 20 000 chacune. Dans une rareté, chaque carte des 10 clans a la même chance de sortir.</p>
   <p class="note">Soit, pour une carte précise : Commune ${(100 * (3 * .6) / 15).toFixed(1)} % par booster, Rare ${(100 * (3 * .4 + .7 + .5) / 40).toFixed(1)} %, Épique ${(100 * (.25 + .38) / 30).toFixed(1)} %, Ultra Rare ${(100 * (.05 + .1) / 10).toFixed(1)} %, Légendaire ${(100 * .02 / 5).toFixed(2)} %.</p>`;
 }
 function dupes() { let pts = 0, n = 0; for (const k in st.coll) { const c = byId[k]; if (!c || !c.n) continue; const x = st.coll[k] - 1; if (x > 0) { pts += x * DUST[c.rar]; n += x; } } return { pts, n }; }
 function dustBlock() { const d = dupes(); return d.n ? `<p><b>${d.n}</b> doublon${d.n > 1 ? 's' : ''} recyclable${d.n > 1 ? 's' : ''} pour <b style="color:var(--gold2)">${d.pts} points</b>.</p><button class="btn ghost" id="recy">Recycler tous les doublons</button><p class="note">Attention : les doublons servent aussi à faire monter tes cartes de niveau. Recycle seulement ceux dont tu n'as pas besoin.</p>`
   : '<p class="note">Aucun doublon pour l\'instant. The King et les cartes Hommage ne se recyclent jamais.</p>'; }
 function recycleAll() { const d = dupes(); for (const k in st.coll) { const c = byId[k]; if (c && c.n && st.coll[k] > 1) st.coll[k] = 1; } st.points += d.pts; save(); toast(`+${d.pts} points de garage`); route(view); }
-function openPack() {
+function openPack() { if (packs()) packWheel(doOpenPack); }
+function packWheel(go) {
+  if (document.querySelector('.pwheel')) return;
+  const N = 10, w = document.createElement('div'); w.className = 'pwheel';
+  const ph = packHTML().replace(' id="pack"', '');
+  w.innerHTML = `<button class="pwx" aria-label="Fermer">✕</button><h3>Choisis ton booster</h3><p class="pwh">Fais tourner avec le doigt, puis touche celui du milieu</p>
+    <div class="pwring" id="pwr">${Array.from({ length: N }, (_, i) => `<div class="pwp" data-i="${i}">${ph}<i class="pkshine"></i></div>`).join('')}</div>
+    <button class="btn bopen" id="pwGo">Ouvrir celui-ci</button>`;
+  document.body.appendChild(w); sfx('swish');
+  const ring = $('#pwr', w), els = [...w.querySelectorAll('.pwp')];
+  let pos = Math.floor(Math.random() * N), vel = 0, drag = null, raf = 0, done = false, snap = null;
+  const wrap = d => { d = ((d % N) + N) % N; return d > N / 2 ? d - N : d; };
+  const lay = () => {
+    const sp = Math.min(150, ring.clientWidth * 0.34);
+    els.forEach((e, i) => { const d = wrap(i - pos), a = d * 0.38, x = Math.sin(a) * sp * 1.75, z = (Math.cos(a) - 1) * sp * 2.2, f = Math.abs(d);
+      e.style.transform = `translate(-50%,-50%) translate3d(${x}px,${f * 10}px,${z}px) rotateY(${-a * 1.15}rad) scale(${1.12 - Math.min(f, 4) * 0.1})`;
+      e.style.zIndex = 100 - Math.round(f * 10); e.style.opacity = f > 3.6 ? Math.max(0, 4.6 - f) : 1; e.classList.toggle('mid', f < 0.5); });
+  };
+  const tick = () => {
+    if (!drag && !done) {
+      if (Math.abs(vel) > 0.002) { pos += vel; vel *= 0.92; }
+      else { const t = snap != null ? snap : Math.round(pos); const d = t - pos; if (Math.abs(d) < 0.002) { pos = t; snap = null; } else pos += d * 0.18; }
+    }
+    lay(); raf = requestAnimationFrame(tick);
+  };
+  let lastIdx = Math.round(pos);
+  const clickTick = () => { const r = Math.round(pos); if (r !== lastIdx) { lastIdx = r; sfx('flip'); if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {} } };
+  const close = () => { done = true; cancelAnimationFrame(raf); w.classList.add('out'); setTimeout(() => w.remove(), 300); };
+  const choose = () => {
+    if (done) return; const i = ((Math.round(pos) % N) + N) % N; done = true; snap = null;
+    const el = els[i]; el.classList.add('chosen'); w.classList.add('picked'); sfx('rare');
+    setTimeout(() => { cancelAnimationFrame(raf); w.remove(); go(); }, 650);
+  };
+  ring.addEventListener('pointerdown', e => { if (done) return; drag = { x: e.clientX, t: performance.now(), m: 0, p: pos, el: e.target.closest('.pwp') }; vel = 0; snap = null; ring.setPointerCapture(e.pointerId); });
+  ring.addEventListener('pointermove', e => { if (!drag) return; const sp = Math.min(150, ring.clientWidth * 0.34) * 0.9; const dx = e.clientX - drag.x; drag.m = Math.max(drag.m, Math.abs(dx)); const np = drag.p - dx / sp; const now = performance.now(); vel = (np - pos) / Math.max(1, (now - drag.t) / 16.7); drag.t = now; pos = np; clickTick(); });
+  const up = () => { if (!drag) return; const d = drag; drag = null;
+    if (d.m < 8) { vel = 0; if (d.el) { const i = +d.el.dataset.i; const dd = wrap(i - pos); if (Math.abs(dd) < 0.5) return choose(); snap = pos + dd; } return; }
+    vel = Math.max(-0.6, Math.min(0.6, vel)); };
+  ring.addEventListener('pointerup', up); ring.addEventListener('pointercancel', up);
+  const ct = setInterval(() => { if (!document.body.contains(w)) return clearInterval(ct); clickTick(); }, 40);
+  $('#pwGo', w).onclick = () => { vel = 0; snap = Math.round(pos); setTimeout(choose, 120); };
+  $('.pwx', w).onclick = close;
+  w.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { vel = 0; snap = Math.round(pos) - 1; } else if (e.key === 'ArrowRight') { vel = 0; snap = Math.round(pos) + 1; } else if (e.key === 'Enter') choose(); else if (e.key === 'Escape') close(); });
+  w.tabIndex = -1; w.focus(); tick();
+}
+function doOpenPack() {
   if (!packs()) return;
   if (st.bonus > 0) st.bonus--; else { if (st.free.stock >= FREE_MAX) st.free.t = Date.now(); st.free.stock--; }
   const cards = drawPack(); const newOnes = new Set();
