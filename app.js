@@ -14,15 +14,20 @@ const HOMX = {
 };
 const HIDS = ['H', 'HA', 'HN', 'HO', 'HQ'];
 const isHom = n => typeof n === 'string' && n[0] === 'H';
-const TOTAL = 101 + HIDS.length;
+const TOTAL = 203 + HIDS.length;
 const homNums = id => id === 'H' ? st.hom : ((st.homx = st.homx || {})[id] = (st.homx[id] || []));
 const nk = k => isHom(k) ? k : +k;
 let lastHom = {};
-const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } };
-const RCOL = { Commune: 'var(--r0)', Rare: 'var(--r1)', 'Épique': 'var(--r2)', 'Ultra Rare': 'var(--r3)', 'Légendaire': 'var(--r4)', Ultime: 'var(--r5)', Hommage: 'var(--r5)' };
+const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } , 6: { nm: 'Chow-Chow', moto: 'Kawasaki', c: 'var(--c6)' }, 7: { nm: 'Berger allemand', moto: 'BMW', c: 'var(--c7)' }, 8: { nm: 'Husky', moto: 'Yamaha', c: 'var(--c8)' }, 9: { nm: 'Rottweiler', moto: 'Triumph', c: 'var(--c9)' }, 10: { nm: 'Shar-Peï', moto: 'CFMOTO', c: 'var(--c10)' } };
+const CLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const QUEEN = 201, COLLECTOR = 202;
+const isUlt = n => n === 0 || n === QUEEN;
+const numL = n => (byId[n] && byId[n].num) || pad(n);
+const clanCard = n => typeof n === 'number' && n >= 1 && n <= 200;
+const RCOL = { Commune: 'var(--r0)', Rare: 'var(--r1)', 'Épique': 'var(--r2)', 'Ultra Rare': 'var(--r3)', 'Légendaire': 'var(--r4)', Ultime: 'var(--r5)', Hommage: 'var(--r5)', 'Trophée': 'var(--r5)' };
 const pad = n => String(n).padStart(3, '0');
 const img = (n, big) => isHom(n) ? `img/${big ? 'c' : 't'}/${n === 'H' ? 'hom' : HOMX[n].f}.webp` : `img/${big ? 'c' : 't'}/${pad(n)}.webp`;
-const back = (n, num) => n === 'H' ? `img/b/hom${num || 1}.webp` : isHom(n) ? `img/b/${HOMX[n].f}-${num || 1}.webp` : n === 0 ? 'img/b/king.webp' : `img/b/clan${byId[n].cl}.webp`;
+const back = (n, num) => n === 'H' ? `img/b/hom${num || 1}.webp` : isHom(n) ? `img/b/${HOMX[n].f}-${num || 1}.webp` : n === 0 ? 'img/b/king.webp' : n === QUEEN ? 'img/b/queen.webp' : n === COLLECTOR ? 'img/b/collector.webp' : `img/b/clan${byId[n].cl}.webp`;
 const cardOf = n => n === 'H' ? HOM : isHom(n) ? HOMX[n] : byId[n];
 
 /* ---------- règles économiques ---------- */
@@ -35,13 +40,13 @@ const ODDS = [
 const P_KING = 1 / 20000, P_HOM = 1 / 5000;
 const DUST = { Commune: 5, Rare: 10, 'Épique': 25, 'Ultra Rare': 60, 'Légendaire': 150 };
 const PRICE = { Commune: 25, Rare: 50, 'Épique': 150, 'Ultra Rare': 400, 'Légendaire': 1000 };
-const POOL = {}; for (const c of CARDS) if (c.n) (POOL[c.rar] = POOL[c.rar] || []).push(c.n);
+const POOL = {}; for (const c of CARDS) if (clanCard(c.n)) (POOL[c.rar] = POOL[c.rar] || []).push(c.n);
 const rand = a => a[Math.floor(Math.random() * a.length)];
 function pickRar(t) { let r = Math.random() * 100; for (const k in t) { if ((r -= t[k]) < 0) return k; } return Object.keys(t)[0]; }
 function drawPack() {
   const out = [];
   for (let i = 0; i < 5; i++) {
-    if (i === 4) { const r = Math.random(); if (r < P_KING) { out.push(0); continue; } const h = Math.floor((r - P_KING) / P_HOM); if (h < HIDS.length) { out.push(HIDS[h]); continue; } }
+    if (i === 4) { const r = Math.random(); if (r < P_KING) { out.push(0); continue; } if (r < 2 * P_KING) { out.push(QUEEN); continue; } const h = Math.floor((r - 2 * P_KING) / P_HOM); if (h < HIDS.length) { out.push(HIDS[h]); continue; } }
     out.push(rand(POOL[pickRar(ODDS[i < 3 ? 0 : i === 3 ? 1 : 2].t)]));
   }
   return out;
@@ -152,7 +157,22 @@ const owned = n => st.coll[n] || 0;
 const ownedSet = () => Object.keys(st.coll).filter(k => st.coll[k] > 0);
 const playable = () => CARDS.filter(c => owned(c.n) > 0);
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
-function hdr() { $('#hdrPts b').textContent = st.points; $('#hdrPk b').textContent = packs(); }
+function hdr() { $('#hdrPts b').textContent = st.points; $('#hdrPk b').textContent = packs(); setTimeout(checkCollector, 0); }
+/* ---------- The Collector : débloqué avec les 200 cartes des clans ---------- */
+let collShown = false;
+function checkCollector() {
+  if (!st || owned(COLLECTOR) || collShown) return;
+  for (let n = 1; n <= 200; n++) if (!owned(n)) return;
+  if (document.querySelector('.scene,.arena')) { setTimeout(checkCollector, 1500); return; }
+  collShown = true; st.coll[COLLECTOR] = 1; st.collAt = Date.now(); save();
+  const m = document.createElement('div'); m.className = 'modal collwin'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<div class="lbox" style="text-align:center"><h2>Collection complète !</h2><p class="note">Tu as réuni les 200 cartes des 10 clans. Une carte que personne ne peut tirer en booster rejoint ta collection :</p>
+    <div class="cwcard"><img src="${img(COLLECTOR, 1)}" alt="The Collector"><i class="holo"></i></div>
+    <p class="note"><b style="color:var(--gold2)">The Collector</b> · N°T-200 · Trophée. Jouable en course, et la preuve que tu as tout collectionné.</p>
+    <div class="acts" style="justify-content:center"><button class="btn" id="cwOk">Magnifique !</button></div></div>`;
+  document.body.appendChild(m); sfx('rare'); setTimeout(() => sfx('win'), 600);
+  $('#cwOk', m).onclick = () => { m.remove(); route(view); };
+}
 const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 9h2l2 2v6a2 2 0 0 0 4 0V8l-3-3"/><path d="M7 7h5v4H7z"/></svg>',
   pack: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 7h14"/></svg>' };
 
@@ -235,13 +255,15 @@ const TROPH = [
   { id: 'pk50', nm: 'Accro aux boosters', d: 'Ouvre 50 boosters', n: 50, v: () => st.stats.packs, p: 120 },
   { id: 'c25', nm: 'Collectionneur', d: 'Possède 25 cartes différentes', n: 25, v: uniq, p: 50 },
   { id: 'c50', nm: 'Grand collectionneur', d: 'Possède 50 cartes différentes', n: 50, v: uniq, p: 120 },
-  { id: 'c101', nm: 'Collection complète', d: 'Possède les 101 cartes jouables', n: 101, v: uniq, p: 500 },
-  ...[1, 2, 3, 4, 5].map(cl => ({ id: 'cl' + cl, nm: `Clan ${CLANS[cl].nm} au complet`, d: `Possède les 20 cartes du clan ${pad(cl)}`, n: 20, v: () => CARDS.filter(c => c.cl === cl && owned(c.n)).length, p: 150 })),
+  { id: 'c100', nm: 'Grand collectionneur II', d: 'Possède 100 cartes différentes', n: 100, v: uniq, p: 200 },
+  { id: 'c200', nm: 'Collection complète', d: 'Possède les 200 cartes des 10 clans (débloque The Collector)', n: 200, v: () => CARDS.filter(c => clanCard(c.n) && owned(c.n)).length, p: 600 },
+  ...CLS.map(cl => ({ id: 'cl' + cl, nm: `Clan ${CLANS[cl].nm} au complet`, d: `Possède les 20 cartes du clan ${pad(cl)}`, n: 20, v: () => CARDS.filter(c => c.cl === cl && owned(c.n)).length, p: 150 })),
   { id: 'lv3', nm: 'Mécano', d: 'Monte une carte au niveau 3', n: 3, v: maxLv, p: 40 },
   { id: 'lv5', nm: 'Préparateur de légende', d: 'Monte une carte au niveau 5', n: 5, v: maxLv, p: 150 },
   { id: 'up10', nm: 'Atelier tournant', d: 'Fais 10 évolutions de cartes', n: 10, v: totalUpg, p: 80 },
   { id: 'rs15', nm: 'Sur la Route des Clans', d: 'Gagne 15 étoiles sur la Route des Clans', n: 15, v: routeStars, p: 80 },
-  { id: 'king', nm: 'Couronné', d: 'Bats The King au bout de la Route', n: 1, v: () => (st.route && st.route.king) ? 1 : 0, p: 300 },
+  { id: 'king', nm: 'Couronné', d: 'Bats The King au bout de la Route (clans 1 à 5)', n: 1, v: () => (st.route && st.route.king) ? 1 : 0, p: 300 },
+  { id: 'queen', nm: 'Sacré par la Reine', d: 'Bats The Queen au bout de la Route (clans 6 à 10)', n: 1, v: () => (st.route && st.route.queen) ? 1 : 0, p: 300 },
   { id: 'log7', nm: 'Fidèle au club', d: 'Récupère la prime du jour 7 jours d\'affilée', n: 7, v: () => (st.login && st.login.best) || 0, p: 100 },
 ];
 const trophReady = () => TROPH.filter(t => !(st.troph || {})[t.id] && t.v() >= t.n).length;
@@ -394,14 +416,14 @@ function viewGarage() {
   const pct = Math.round(have / TOTAL * 100);
   const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a));
   const star = ids.length ? ids[0] : null, sc = star === null ? null : cardOf(star);
-  const racer = ids.find(n => !isHom(n)) ?? 1;
+  const racer = ids.find(n => !isHom(n) && n <= 200) ?? 1;
   const p = packs(), lv = lvlOf(st.xp), xp = st.xp || 0, cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
   const xpPct = Math.round((xp - cur) / (nxt - cur) * 100);
   const nm = WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote';
   const D = daily(), mDone = D.ids.filter(id => D.got[id]).length;
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
-  const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : sc && star === 0 ? 'Les 5 clans' : sc ? sc.race : '';
+  const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : star === 0 ? 'Clans 1 à 5' : star === QUEEN ? 'Clans 6 à 10' : sc ? sc.race : '';
   $('#main').innerHTML = `<section class="view gar">
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
@@ -414,7 +436,7 @@ function viewGarage() {
       <div class="lamp" aria-hidden="true"></div>
       <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}"><i class="holo"></i><i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
-      <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + pad(star)} · ${esc(clanOf)}</small></div>
+      <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + numL(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
     <div class="acts big"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div>
     </div><div>
@@ -436,7 +458,7 @@ function viewGarage() {
     <div class="gauges">${ring(pct, pct + ' %', 'Collection')}${ring(wr, wr + ' %', 'Victoires', '#5fd38a')}${ring(mDone / 3 * 100, mDone + ' / 3', 'Missions', '#ff5a5f')}</div>
     </div></div>
     <div class="sec"><h2 class="sh">Missions du jour</h2><div class="mwrap">${missionsHTML()}</div></div>
-    <div class="sec"><h2 class="sh">Les 5 clans</h2><div class="clans">${[1, 2, 3, 4, 5].map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
+    <div class="sec"><h2 class="sh">Les 10 clans</h2><div class="clans">${CLS.map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
@@ -467,11 +489,11 @@ function viewGarage() {
     c3.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   }
 }
-const rk = n => isHom(n) ? 7 : n === 0 ? 6 : RAR.indexOf(byId[n].rar);
+const rk = n => isHom(n) ? 7 : isUlt(n) || n === COLLECTOR ? 6 : RAR.indexOf(byId[n].rar);
 
 /* ---------- Boosters ---------- */
 let tmr = 0;
-function packHTML() { return `<div class="pack" id="pack"><img class="lg" src="img/logo.webp" alt="BIKER DOGZ"><div class="meds">${[1, 2, 3, 4, 5].map(i => `<img src="img/m${i}.webp" alt="">`).join('')}</div><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
+function packHTML() { return `<div class="pack" id="pack"><img class="lg" src="img/logo.webp" alt="BIKER DOGZ"><div class="meds">${CLS.map(i => `<img src="img/m${i}.webp" alt="">`).join('')}</div><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
 function viewBoosters() {
   clearInterval(tmr);
   const p = packs(), fs = st.free.stock, ms0 = nextFreeIn();
@@ -539,7 +561,7 @@ function oddsTable() {
   const cols = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
   return `<table class="odds"><thead><tr><th>Position</th>${cols.map(c => `<th style="color:${RCOL[c]}">${c}</th>`).join('')}</tr></thead><tbody>
   ${ODDS.map(o => `<tr><td>${o.lbl}</td>${cols.map(c => `<td>${o.t[c] ? o.t[c] + ' %' : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-  <p class="note">En carte 5, avant la rareté : <b>chacune des 5 cartes Hommage</b> (Gratzob, Alexandra, Nina, Noah, Quentin) 1 chance sur 5 000, soit environ 1 sur 1 000 pour en avoir une, <b>The King</b> 1 chance sur 20 000. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
+  <p class="note">En carte 5, avant la rareté : <b>chacune des 5 cartes Hommage</b> (Gratzob, Alexandra, Nina, Noah, Quentin) 1 chance sur 5 000, soit environ 1 sur 1 000 pour en avoir une, <b>The King</b> et <b>The Queen</b> 1 chance sur 20 000 chacune. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
   <p class="note">Soit, pour une carte précise : Commune ${(100 * (3 * .6) / 15).toFixed(1)} % par booster, Rare ${(100 * (3 * .4 + .7 + .5) / 40).toFixed(1)} %, Épique ${(100 * (.25 + .38) / 30).toFixed(1)} %, Ultra Rare ${(100 * (.05 + .1) / 10).toFixed(1)} %, Légendaire ${(100 * .02 / 5).toFixed(2)} %.</p>`;
 }
 function dupes() { let pts = 0, n = 0; for (const k in st.coll) { const c = byId[k]; if (!c || !c.n) continue; const x = st.coll[k] - 1; if (x > 0) { pts += x * DUST[c.rar]; n += x; } } return { pts, n }; }
@@ -637,13 +659,14 @@ let colTab = 0;
 let colSort = 'num', colFilt = 'all';
 const canUp = n => { if (isHom(n) || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
 function viewCollection() {
-  const tabs = [[0, 'Toutes']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm])).concat([[9, 'Spéciales']]);
-  let list = colTab === 9 ? [0].concat(HIDS) : CARDS.filter(c => c.n && (!colTab || c.cl === colTab)).map(c => c.n);
-  if (!colTab) list = list.concat([0], HIDS);
+  const tabs = [[0, 'Toutes']].concat(CLS.map(i => [i, CLANS[i].nm])).concat([[99, 'Spéciales']]);
+  const SPEC = [0, QUEEN, COLLECTOR].concat(HIDS);
+  let list = colTab === 99 ? SPEC : CARDS.filter(c => clanCard(c.n) && (!colTab || c.cl === colTab)).map(c => c.n);
+  if (!colTab) list = list.concat(SPEC);
   const have = list.filter(n => owned(n)).length;
   const allHave = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, allPct = Math.round(allHave / TOTAL * 100);
   const rars = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
-  const rc = r => { const pool = CARDS.filter(c => c.n && c.rar === r); return [pool.filter(c => owned(c.n)).length, pool.length]; };
+  const rc = r => { const pool = CARDS.filter(c => clanCard(c.n) && c.rar === r); return [pool.filter(c => owned(c.n)).length, pool.length]; };
   const ups = CARDS.filter(c => canUp(c.n)).length;
   let shown = list.slice();
   if (colFilt === 'own') shown = shown.filter(n => owned(n)); else if (colFilt === 'miss') shown = shown.filter(n => !owned(n)); else if (colFilt === 'up') shown = shown.filter(canUp);
@@ -651,8 +674,8 @@ function viewCollection() {
   else if (colSort === 'lvl') shown.sort((x, y) => (owned(y) ? (isHom(y) ? 0 : lvOf(y)) : -1) - (owned(x) ? (isHom(x) ? 0 : lvOf(x)) : -1) || rk(y) - rk(x));
   const R = 40, C = 2 * Math.PI * R;
   const clanCnt = i => CARDS.filter(c => c.cl === i && owned(c.n)).length;
-  const ban = colTab >= 1 && colTab <= 5 ? `<div class="cban" style="--c:${CLANS[colTab].c}"><img src="img/m${colTab}.webp" alt=""><div><small>Clan ${pad(colTab)} · motos ${esc(CLANS[colTab].moto)}</small><b>${esc(CLANS[colTab].nm)}</b><div class="evb"><i style="width:${have / list.length * 100}%;background:var(--c)"></i></div><span>${have} / ${list.length} cartes${have === list.length ? ' · clan complet !' : ''}</span></div></div>`
-    : colTab === 9 ? `<div class="cban" style="--c:#ffe9a8"><img src="img/m0.webp" alt=""><div><small>Éditions ultra-limitées</small><b>Cartes spéciales</b><span>The King (1/1) et les 5 cartes Hommage de la famille (10 exemplaires chacune)</span></div></div>` : '';
+  const ban = colTab >= 1 && colTab <= 10 ? `<div class="cban" style="--c:${CLANS[colTab].c}"><img src="img/m${colTab}.webp" alt=""><div><small>Clan ${pad(colTab)} · motos ${esc(CLANS[colTab].moto)}</small><b>${esc(CLANS[colTab].nm)}</b><div class="evb"><i style="width:${have / list.length * 100}%;background:var(--c)"></i></div><span>${have} / ${list.length} cartes${have === list.length ? ' · clan complet !' : ''}</span></div></div>`
+    : colTab === 99 ? `<div class="cban" style="--c:#ffe9a8"><img src="img/m0.webp" alt=""><div><small>Éditions ultra-limitées</small><b>Cartes spéciales</b><span>The King et The Queen (1/1), The Collector (collection complète) et les 5 cartes Hommage de la famille</span></div></div>` : '';
   $('#main').innerHTML = `<section class="view col">
     <div class="chead">
       <div class="cring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="gtr"/><circle cx="50" cy="50" r="${R}" class="gfl" style="stroke-dasharray:${C};stroke-dashoffset:${C};--off:${C * (1 - allPct / 100)}"/></svg><div><b>${allPct} %</b><small>${allHave} / ${TOTAL}</small></div></div>
@@ -660,16 +683,16 @@ function viewCollection() {
         <div class="crar">${rars.map(r => { const [h, t] = rc(r); return `<span style="--rc:${RCOL[r]}"><i></i>${r === 'Ultra Rare' ? 'UR' : r === 'Légendaire' ? 'Légende' : r} <b>${h}/${t}</b></span>`; }).join('')}</div>
         ${ups ? `<button class="cup" id="cupB">▲ ${ups} à faire évoluer</button>` : ''}</div>
     </div>
-    <div class="cclans" role="toolbar" aria-label="Clans">${tabs.map(([k, l]) => { const on = colTab === k; const prog = k >= 1 && k <= 5 ? clanCnt(k) / 20 * 100 : k === 9 ? ((owned(0) ? 1 : 0) + HIDS.filter(h => owned(h)).length) / (1 + HIDS.length) * 100 : allPct;
-      return `<button data-t="${k}" aria-pressed="${on}" style="--c:${k >= 1 && k <= 5 ? CLANS[k].c : '#f2b632'};--p:${prog}%"><span class="rg">${k >= 1 && k <= 5 ? `<img src="img/m${k}.webp" alt="">` : k === 9 ? '<img src="img/m0.webp" alt="">' : '<em>101</em>'}</span><small>${esc(l)}</small></button>`; }).join('')}</div>
+    <div class="cclans" role="toolbar" aria-label="Clans">${tabs.map(([k, l]) => { const on = colTab === k; const prog = k >= 1 && k <= 10 ? clanCnt(k) / 20 * 100 : k === 99 ? [0, QUEEN, COLLECTOR].concat(HIDS).filter(h => owned(h)).length / (3 + HIDS.length) * 100 : allPct;
+      return `<button data-t="${k}" aria-pressed="${on}" style="--c:${k >= 1 && k <= 10 ? CLANS[k].c : '#f2b632'};--p:${prog}%"><span class="rg">${k >= 1 && k <= 10 ? `<img src="img/m${k}.webp" alt="">` : k === 99 ? '<img src="img/m0.webp" alt="">' : `<em>${TOTAL}</em>`}</span><small>${esc(l)}</small></button>`; }).join('')}</div>
     ${ban}
     <div class="ctools">
       <div class="seg" role="group" aria-label="Afficher">${[['all', 'Toutes'], ['own', 'Obtenues'], ['miss', 'Manquantes'], ['up', '▲ Évolution']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${colFilt === k}">${l}</button>`).join('')}</div>
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
     <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
-      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
-        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div>`
+      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
+        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('')}</div>`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
   </section>`;
@@ -704,7 +727,7 @@ function cardModal(n, tab) {
   m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}"><img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
-      <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · rejoint n\'importe quel clan' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
+      <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
@@ -712,7 +735,7 @@ function cardModal(n, tab) {
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
       <p class="note">${isHom(n) && n !== 'H' ? 'Véhicule' : 'Moto'} : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
       <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>${o > 1 && DUST[c.rar] && isP ? '<p class="note">Garde tes doublons si tu veux faire évoluer cette carte : chaque niveau en consomme.</p>' : ''}</div>`
-      : `<p class="note">${isHom(n) ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === 0 ? 'La carte la plus rare du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
+      : `<p class="note">${isHom(n) ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === COLLECTOR ? 'Elle ne se tire pas : elle se mérite. Réunis les 200 cartes des 10 clans et The Collector rejoindra ta collection.' : isUlt(n) ? 'Une des deux cartes les plus rares du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
       <div class="acts">${!o && price ? `<button class="btn" id="buy" ${st.points >= price ? '' : 'disabled'}>Obtenir · ${price} points</button>` : ''}
         ${o > 1 && DUST[c.rar] ? `<button class="btn ghost" id="dust">Recycler 1 doublon (+${DUST[c.rar]})</button>` : ''}
         <button class="btn ghost" id="cls">Fermer</button></div>
@@ -780,24 +803,27 @@ function bindUpgrade(m, n) {
 /* ---------- La Course : préparation de l'équipe ---------- */
 const RPOW = { balade: 0.9, run: 1.15, legende: 1.3 };
 let rsel = [];
-const isLegN = x => x === 0 || (byId[x] && byId[x].rar === 'Légendaire');
+const isLegN = x => isUlt(x) || x === COLLECTOR || (byId[x] && byId[x].rar === 'Légendaire');
+const teamBan = (t, n) => { const c = byId[n]; if (!c) return ''; if (n === 0 && t.some(x => byId[x] && byId[x].cl > 5)) return 'Clans 1 à 5 seulement'; if (n === QUEEN && t.some(x => byId[x] && byId[x].cl >= 1 && byId[x].cl <= 5)) return 'Clans 6 à 10 seulement'; if (c.cl > 5 && t.includes(0)) return 'Pas avec The King'; if (c.cl >= 1 && c.cl <= 5 && t.includes(QUEEN)) return 'Pas avec The Queen'; return ''; };
+const teamOk = t => t.every(n => !teamBan(t.filter(x => x !== n), n));
 const used$ = a => a.reduce((s, n) => s + costOf(n), 0);
-let poolCl = 0, poolSort = 'pow';
+let poolCl = 0, poolSort = 'pow', rselInit = false;
 const LVINFO = { balade: { d: 'Facile', r: '+10 pts · 20 XP', ic: '<path d="M8 21 11 3M16 21 13 3"/><path d="M12 7v2M12 12v2M12 17v2"/>' }, run: { d: 'Moyen', r: '+20 pts · 40 XP', ic: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>' }, legende: { d: 'Difficile', r: '+40 pts · 60 XP', ic: '<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/>' } };
 function viewCombat() {
   const R = pendingRoute, B$ = budget();
   let pool = playable().sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a));
   if (!rsel.length) rsel = (st.teams.race || []).filter(n => owned(n));
   rsel = rsel.filter(n => owned(n)).slice(0, 5);
-  if (used$(rsel) > B$) rsel = [];
-  if (!rsel.length && pool.length >= 5) rsel = autoRaceTeam();
+  if (used$(rsel) > B$ || !teamOk(rsel)) rsel = [];
+  if (!rsel.length && !rselInit && pool.length >= 5) rsel = autoRaceTeam();
+  rselInit = true;
   const u = used$(rsel), left = B$ - u, full = rsel.length === 5;
-  const view$ = pool.filter(c => !poolCl || c.cl === poolCl || (poolCl === 9 && c.n === 0));
+  const view$ = pool.filter(c => !poolCl || c.cl === poolCl || (poolCl === 99 && !clanCard(c.n)));
   if (poolSort === 'cost') view$.sort((a, b) => costOf(a.n) - costOf(b.n) || tot(b) - tot(a)); else if (poolSort === 'lvl') view$.sort((a, b) => lvOf(b.n) - lvOf(a.n) || tot(b) - tot(a));
   const legIn = rsel.some(isLegN);
   const lvlCard = k => `<button class="dif ${clvl === k ? 'on' : ''}" data-l="${k}" aria-pressed="${clvl === k}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LVINFO[k].ic}</svg></span><b>${LVL[k].nm}</b><small>${LVINFO[k].d}</small><em>${LVINFO[k].r}</em></button>`;
   $('#main').innerHTML = `<section class="view crs">
-    ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
+    ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king === 'q' ? 'Le défi de la Queen' : R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
     : `<div class="crhead"><img src="img/m9.webp" alt=""><div><h1>Course</h1><p class="note">5 épreuves face à un adversaire : 3 gagnées = victoire, et des cartes à retourner.</p></div></div>
     <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
     <h2 class="sh step"><span>1</span>Choisis la difficulté</h2>
@@ -813,13 +839,13 @@ function viewCombat() {
     </div>
     <p class="phint">${full ? 'Équipe complète ! Touche une carte de ton équipe pour la retirer, ou lance la course.' : '▼ Touche les cartes ci-dessous pour les ajouter à ton équipe'}</p>
     <div class="pooltools">
-      <div class="seg">${[[0, 'Tous']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm.split(' ')[0]])).map(([k, l]) => `<button data-pc="${k}" aria-pressed="${poolCl === k}">${l}</button>`).join('')}</div>
+      <div class="seg">${[[0, 'Tous']].concat(CLS.map(i => [i, CLANS[i].nm.split(' ')[0]])).concat([[99, 'Ultimes']]).map(([k, l]) => `<button data-pc="${k}" aria-pressed="${poolCl === k}">${l}</button>`).join('')}</div>
       <label class="csort">Trier <select id="pSort"><option value="pow" ${poolSort === 'pow' ? 'selected' : ''}>par force</option><option value="cost" ${poolSort === 'cost' ? 'selected' : ''}>par coût</option><option value="lvl" ${poolSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
     <div class="binder" id="pool"><div class="grid pgrid">${view$.map((c, i) => { const lv = lvOf(c.n), sel = rsel.indexOf(c.n), cost = costOf(c.n);
-      const why = sel >= 0 ? '' : full ? 'Équipe pleine' : isLegN(c.n) && legIn ? '1 seule Légendaire' : cost > left ? 'Trop cher' : '';
+      const why = sel >= 0 ? '' : full ? 'Équipe pleine' : isLegN(c.n) && legIn ? '1 seule Légendaire' : teamBan(rsel, c.n) || (cost > left ? 'Trop cher' : '');
       return `<button class="pc ${sel >= 0 ? 'sel' : ''} ${why ? 'no' : ''}" data-p="${c.n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${esc(c.name)}, coût ${cost}${sel >= 0 ? ', dans ton équipe' : ''}"><img loading="lazy" src="${img(c.n)}" alt=""><span class="cost">${cost}</span>${lv > 1 ? `<span class="lvb">★${lv}</span>` : ''}${sel >= 0 ? `<span class="pin">${sel + 1}</span>` : ''}${why ? `<span class="why">${why}</span>` : ''}</button>`; }).join('')}</div></div>
-    <p class="note" style="margin-top:12px">Coût par rareté : Commune 3 · Rare 5 · Épique 8 · Ultra Rare 12 · Légendaire 18 · The King 25. Une seule Légendaire ou The King par équipe. Le budget monte avec ton niveau de pilote (${pilotLv()}).</p>
+    <p class="note" style="margin-top:12px">Coût par rareté : Commune 3 · Rare 5 · Épique 8 · Ultra Rare 12 · Légendaire 18 · The Collector 20 · Ultimes 25. Une seule Légendaire ou Ultime par équipe ; The King court avec les clans 1 à 5, The Queen avec les clans 6 à 10. Le budget monte avec ton niveau de pilote (${pilotLv()}).</p>
   </section>`;
   const M = $('#main');
   const gr = $('#goRoute'); if (gr) gr.onclick = () => route('route');
@@ -834,7 +860,8 @@ function viewCombat() {
     if (i >= 0) rsel.splice(i, 1);
     else {
       if (rsel.length >= 5) return toast('Équipe pleine : retire d\'abord un pilote en touchant sa carte en haut.');
-      if (isLegN(n) && rsel.some(isLegN)) return toast('Une seule Légendaire ou The King par équipe.');
+      if (isLegN(n) && rsel.some(isLegN)) return toast('Une seule Légendaire ou Ultime par équipe.');
+      const tb = teamBan(rsel, n); if (tb) return toast(n === 0 || n === QUEEN ? `${byId[n].name} : ${tb.toLowerCase()}.` : `${tb} : The King court avec les clans 1 à 5, The Queen avec les clans 6 à 10.`);
       if (used$(rsel) + costOf(n) > B$) return toast(`Trop cher : il reste ${B$ - used$(rsel)} points de budget.`);
       rsel.push(n);
     }
@@ -856,14 +883,14 @@ function autoRaceTeam() {
   const score = t => t.reduce((s, n) => { const r = rcard(n); return s + r.P + r.V + r.D + r.I + r.M; }, 0);
   for (let k = 0; k < 1500; k++) {
     const t = P.slice().sort(() => Math.random() - .5).slice(0, 5);
-    if (t.length < 5 || used$(t) > B$ || t.filter(isLegN).length > 1) continue;
+    if (t.length < 5 || used$(t) > B$ || t.filter(isLegN).length > 1 || !teamOk(t)) continue;
     const v = score(t); if (v > bv) { bv = v; best = t; }
   }
   return best;
 }
 function raceOpp(team, lvl) {
   const target = used$(team) * RPOW[lvl];
-  const cl = rand([1, 2, 3, 4, 5]); const pool = CARDS.filter(c => c.cl === cl);
+  const cl = rand(CLS); const pool = CARDS.filter(c => c.cl === cl);
   let best = null, bd = 1e9;
   for (let k = 0; k < 600; k++) { const t = pool.slice().sort(() => Math.random() - .5).slice(0, 5); if (t.filter(c => c.rar === 'Légendaire').length > 1) continue; const d = Math.abs(t.reduce((s, c) => s + RACE.COST[c.rar], 0) - target); if (d < bd) { bd = d; best = t; } }
   const avgLv = Math.round(team.reduce((s, n) => s + lvOf(n), 0) / team.length);
@@ -1000,7 +1027,7 @@ function matchFinish() {
   if (MCTX.kind !== 'tuto') track('fight');
   if (MCTX.kind === 'tuto') { const first = !st.tuto; st.tuto = 1; if (first) st.bonus++; rew.push(first ? 'Tutoriel terminé · +1 booster offert' : 'Tutoriel terminé'); picks = Math.max(1, picks); }
   else if (MCTX.kind === 'route') {
-    st.route = st.route || {}; const key = MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
+    st.route = st.route || {}; const key = MCTX.king === 'q' ? 'queen' : MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king === 'q' ? queenStage() : MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
     const old = st.route[key] || 0;
     if (w === 0) { st.stats.w++; track('win'); track('route'); } else st.stats.l++;
     if (stars > old) {
@@ -1149,36 +1176,43 @@ function kingStage() {
   const team = [0].concat([1, 2, 3, 4, 5].map(cl => CARDS.filter(c => c.cl === cl && c.rar === 'Ultra Rare').sort((a, b) => tot(b) - tot(a))[0].n)).slice(0, 5);
   return { lvl: 'legende', lv: 5, team, boss: 1 };
 }
+function queenStage() {
+  const team = [QUEEN].concat([6, 7, 8, 9, 10].map(cl => CARDS.filter(c => c.cl === cl && c.rar === 'Ultra Rare').sort((a, b) => tot(b) - tot(a))[0].n)).slice(0, 5);
+  return { lvl: 'legende', lv: 5, team, boss: 1 };
+}
 const rKey = (cl, s) => cl + '-' + s;
 function routeStars() { let n = 0; for (const k in (st.route || {})) n += st.route[k]; return n; }
 function viewRoute() {
   st.route = st.route || {};
-  const allBoss = [1, 2, 3, 4, 5].every(cl => st.route[rKey(cl, 5)]);
+  const allBoss = [1, 2, 3, 4, 5].every(cl => st.route[rKey(cl, 5)]), allBoss2 = [6, 7, 8, 9, 10].every(cl => st.route[rKey(cl, 5)]);
   $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Route des Clans</h1>
     <p class="note">Chaque route oppose ton équipe à un clan, étape par étape, jusqu'à sa Légendaire. Chaque étape est une course en 5 épreuves face à une équipe du clan. Étoiles : 3, 4 ou 5 épreuves gagnées.</p>
-    <div class="routes">${[1, 2, 3, 4, 5].map(cl => { const S = routeStages(cl); const stars = S.reduce((a, _, i) => a + (st.route[rKey(cl, i)] || 0), 0);
+    <div class="routes">${CLS.map(cl => { const S = routeStages(cl); const stars = S.reduce((a, _, i) => a + (st.route[rKey(cl, i)] || 0), 0);
       return `<article class="rt" style="--cc:${CLANS[cl].c}"><header><img src="img/m${cl}.webp" alt=""><div><b>${esc(CLANS[cl].nm)}</b><span class="note">${esc(CLANS[cl].moto)} · ${stars} / 18 ★</span></div></header>
       <ol class="path">${S.map((sg, i) => { const done = st.route[rKey(cl, i)] || 0; const open = i === 0 || st.route[rKey(cl, i - 1)];
         return `<li><button class="node ${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''}" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : i + 1}</button><small>${done ? '★'.repeat(done) + '☆'.repeat(3 - done) : open ? LVL[sg.lvl].nm : ''}</small></li>`; }).join('')}</ol></article>`; }).join('')}
-      <article class="rt king" style="--cc:var(--gold2)"><header><img src="img/m0.webp" alt=""><div><b>Le défi du King</b><span class="note">${allBoss ? 'The King t\'attend, entouré des meilleurs Ultra Rares des 5 clans.' : 'Bats les 5 boss de clan pour le débloquer.'}</span></div></header>
+      <article class="rt king" style="--cc:var(--gold2)"><header><img src="img/m0.webp" alt=""><div><b>Le défi du King</b><span class="note">${allBoss ? 'The King t\'attend, entouré des meilleurs Ultra Rares des clans 1 à 5.' : 'Bats les boss des clans 1 à 5 pour le débloquer.'}</span></div></header>
       <ol class="path"><li><button class="node boss ${st.route.king ? 'done' : allBoss ? 'open' : 'lock'}" data-k="1" ${allBoss ? '' : 'disabled'}><img src="${img(0)}" alt=""></button><small>${st.route.king ? '★'.repeat(st.route.king) + '☆'.repeat(3 - st.route.king) : ''}</small></li></ol></article>
+      <article class="rt king" style="--cc:#e9e4ff"><header><img src="img/mq.webp" alt=""><div><b>Le défi de la Queen</b><span class="note">${allBoss2 ? 'The Queen t\'attend, entourée des meilleurs Ultra Rares des clans 6 à 10.' : 'Bats les boss des clans 6 à 10 pour la débloquer.'}</span></div></header>
+      <ol class="path"><li><button class="node boss ${st.route.queen ? 'done' : allBoss2 ? 'open' : 'lock'}" data-q="1" ${allBoss2 ? '' : 'disabled'}><img src="${img(QUEEN)}" alt=""></button><small>${st.route.queen ? '★'.repeat(st.route.queen) + '☆'.repeat(3 - st.route.queen) : ''}</small></li></ol></article>
     </div></section>`;
   $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => stageModal(+b.dataset.r, +b.dataset.s));
   const k = $('#main').querySelector('[data-k]'); if (k) k.onclick = () => stageModal(0, 0, true);
+  const q = $('#main').querySelector('[data-q]'); if (q) q.onclick = () => stageModal(0, 0, 'q');
 }
 function stageModal(cl, s, king) {
-  const sg = king ? kingStage() : routeStages(cl)[s]; const key = king ? 'king' : rKey(cl, s);
+  const Q = king === 'q'; const sg = Q ? queenStage() : king ? kingStage() : routeStages(cl)[s]; const key = Q ? 'queen' : king ? 'king' : rKey(cl, s);
   const done = (st.route || {})[key] || 0;
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box" style="grid-template-columns:1fr"><div class="info">
-    <h2>${king ? 'Le défi du King' : `Étape ${s + 1}${sg.boss ? ' · Boss' : ''}`}</h2><div class="sub">${king ? 'Équipe toutes clans' : 'Clan ' + esc(CLANS[cl].nm)} · 5 épreuves · pilotes niveau ${sg.lv} · ordinateur ${LVL[sg.lvl].nm}</div>
+    <h2>${Q ? 'Le défi de la Queen' : king ? 'Le défi du King' : `Étape ${s + 1}${sg.boss ? ' · Boss' : ''}`}</h2><div class="sub">${Q ? 'Clans 6 à 10' : king ? 'Clans 1 à 5' : 'Clan ' + esc(CLANS[cl].nm)} · 5 épreuves · pilotes niveau ${sg.lv} · ordinateur ${LVL[sg.lvl].nm}</div>
     <div class="slots ${sg.team.length === 3 ? 'q' : ''}">${sg.team.map(n => `<div class="slot"><img src="${img(n)}" alt="${esc(byId[n].name)}"></div>`).join('')}</div>
     <ul class="stars"><li class="${done >= 1 ? 'on' : ''}">★ Gagner 3 épreuves</li><li class="${done >= 2 ? 'on' : ''}">★ Gagner 4 épreuves</li><li class="${done >= 3 ? 'on' : ''}">★ Gagner les 5 épreuves</li></ul>
     <p class="note">${done ? 'Chaque nouvelle étoile : +10 points.' : `Première victoire : ${king ? '+5 boosters' : sg.boss ? '+2 boosters' : s === 2 ? '+1 booster' : '+20 points'}, puis +10 points par étoile.`}</p>
     <div class="acts"><button class="btn red" id="sgGo">Choisir mon équipe</button><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
   document.body.appendChild(m);
   m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
-  $('#sgGo', m).onclick = () => { m.remove(); pendingRoute = { cl: king ? 0 : cl, s: king ? 5 : s, st: sg, king }; cclan = 0; route('combat'); };
+  $('#sgGo', m).onclick = () => { m.remove(); pendingRoute = { cl: Q ? 'q' : king ? 0 : cl, s: king ? 5 : s, st: sg, king }; cclan = 0; route('combat'); };
 }
 
 /* ---------- missions du jour et niveau de pilote ---------- */

@@ -22,7 +22,7 @@
    COLOUR and TYPE: noir cuir #0b0908, or #f2b632, rouge club #c8102e, couleur de clan en accent ; Alfa Slab One + Barlow Condensed.
    LAYOUT: colonne d'appli mobile, barre d'onglets en bas, scènes plein écran pour l'ouverture et le combat. */
 :root{color-scheme:dark;--bg:#0b0908;--bg2:#15110e;--panel:#1d1813;--line:#3a2f22;--ink:#f4ece0;--mute:#b8a990;--gold:#f2b632;--gold2:#ffdf7a;--red:#c8102e;--good:#5fd38a;--bad:#ff6b6b;
---c1:#e0383e;--c2:#5b8fd0;--c3:#9b5de5;--c4:#35b45c;--c5:#f08a24;--r0:#a7b0ba;--r1:#4aa3ff;--r2:#c06bff;--r3:#ffcc33;--r4:#ff7a1a;--r5:#ffe9a8}
+--c1:#e0383e;--c2:#5b8fd0;--c3:#9b5de5;--c4:#35b45c;--c5:#f08a24;--c6:#d9822b;--c7:#8f9aa8;--c8:#4fc3e8;--c9:#b8862f;--c10:#e85d9c;--r0:#a7b0ba;--r1:#4aa3ff;--r2:#c06bff;--r3:#ffcc33;--r4:#ff7a1a;--r5:#ffe9a8}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Barlow Condensed",system-ui,sans-serif;overflow-x:clip;
@@ -472,6 +472,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .istart small{color:#d8c9b0;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 .iskip{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));min-height:44px;padding:8px 18px;border-radius:999px;font-weight:800;font-size:16px;letter-spacing:.04em;color:#fff;background:#000a;box-shadow:inset 0 0 0 1px #ffffff55;backdrop-filter:blur(6px)}
 .iskip[hidden]{display:none}
+/* 10 clans : médaillons du booster, clans du garage, The Collector */
+.pack .meds.meds{grid-template-columns:repeat(5,1fr);top:44%;left:8%;right:8%;gap:4px 3px}
+.pack .meds.meds img:nth-child(4),.pack .meds.meds img:nth-child(5){grid-column:auto;margin-left:0}
+.clans{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:12px}
+.cwcard{position:relative;width:min(55vw,220px);margin:14px auto;border-radius:12px;animation:cwin 1.2s cubic-bezier(.2,.9,.3,1.3) both}
+.cwcard img{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 0 0 2px #ffdf7a,0 0 60px #f2b632aa,0 20px 40px #000c}
+.cwcard .holo{position:absolute;inset:0;border-radius:12px;mix-blend-mode:color-dodge;opacity:.6;background:linear-gradient(115deg,transparent 25%,#ff5ad855 40%,#5affea55 50%,#fff38a55 60%,transparent 75%);background-size:260% 100%;animation:holo 4s ease-in-out infinite}
+@keyframes cwin{from{transform:scale(.3) rotateY(180deg);opacity:0}}
 </style>
 <div id="intro" class="intro" aria-label="Vidéo d'introduction"><video id="introV" playsinline webkit-playsinline preload="auto" poster="media/intro.jpg" src="media/intro.mp4"></video><div class="istart" id="iStart" role="button" tabindex="0"><img src="img/logo.webp" alt="BIKER DOGZ"><button class="btn" type="button">Touche pour démarrer</button><small>Son activé · monte le volume</small></div><button class="iskip" id="iSkip" type="button" hidden>Passer ›</button></div>
 <div style="position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;padding:1px 10px;border-radius:999px;background:#c8102e;color:#fff;font:800 12px sans-serif;letter-spacing:.08em;pointer-events:none">VERSION D'ESSAI</div>

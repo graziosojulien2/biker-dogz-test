@@ -15,7 +15,7 @@ const EVENTS = [
   { id: 'def', nm: 'Route défoncée', w: { D: 0.6, P: 0.2, M: 0.2 }, sf: 'Nids-de-poule', base: 61, sc: 'dirt', pth: 'bumpy', ic: ['sec', 'terre'] },
   { id: 'cot', nm: 'Côte au sprint', w: { P: 0.5, V: 0.5 }, sf: 'Montée raide', base: 24, sc: 'mountain', pth: 'rise', ic: ['sec', 'bitume'] },
 ];
-const COST = { Commune: 3, Rare: 5, 'Épique': 8, 'Ultra Rare': 12, 'Légendaire': 18, Ultime: 25 };
+const COST = { Commune: 3, Rare: 5, 'Épique': 8, 'Ultra Rare': 12, 'Légendaire': 18, 'Trophée': 20, Ultime: 25 };
 const TUNES = {
   moteur: { nm: 'Moteur', d: '+4 Puissance, +4 Vitesse', s: { P: 4, V: 4 } },
   chassis: { nm: 'Châssis', d: '+4 Maîtrise, +4 Défense', s: { M: 4, D: 4 } },
@@ -23,7 +23,7 @@ const TUNES = {
 };
 const MAXLV = 5;
 const UPG = [null, null, { d: 1, p: 20 }, { d: 1, p: 50 }, { d: 2, p: 100 }, { d: 3, p: 200 }]; // pour atteindre le niveau 2..5
-const RMUL = { Commune: 1, Rare: 2, 'Épique': 4, 'Ultra Rare': 8, 'Légendaire': 15, Ultime: 25 };
+const RMUL = { Commune: 1, Rare: 2, 'Épique': 4, 'Ultra Rare': 8, 'Légendaire': 15, 'Trophée': 20, Ultime: 25 };
 const budgetFor = lvl => 24 + 3 * (lvl - 1);
 /* carte de course : stats de base + réglages */
 function racer(c, tunes) {
