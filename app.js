@@ -6,12 +6,24 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const byId = {}; for (const c of CARDS) byId[c.n] = c;
 const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Indian Scout Bobber · CFMOTO 675SR-R', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
+const HOMX = {
+  HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Mini Cooper 2010', col: 'Rouge', sign: 'Chihuahua' },
+  HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad MiniMX CRZ 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
+  HO: { n: 'HO', f: 'hom-noah', name: 'Noah', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: "L'HÉRITIER DE LA ROUTE", txt: 'Le fils du créateur, prêt à prendre la route à son tour.', moto: 'Trottinette Ninebot', col: 'Gris', sign: 'Uros, Bull Terrier miniature' },
+  HQ: { n: 'HQ', f: 'hom-quentin', name: 'Quentin', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LE COMPAGNON DE ROUTE', txt: 'Arrivé dans la meute, il en est devenu un pilier.', moto: 'Aprilia SR 50', col: 'Rouge & blanc', sign: 'Cane Corso noire' }
+};
+const HIDS = ['H', 'HA', 'HN', 'HO', 'HQ'];
+const isHom = n => typeof n === 'string' && n[0] === 'H';
+const TOTAL = 101 + HIDS.length;
+const homNums = id => id === 'H' ? st.hom : ((st.homx = st.homx || {})[id] = (st.homx[id] || []));
+const nk = k => isHom(k) ? k : +k;
+let lastHom = {};
 const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } };
 const RCOL = { Commune: 'var(--r0)', Rare: 'var(--r1)', 'Épique': 'var(--r2)', 'Ultra Rare': 'var(--r3)', 'Légendaire': 'var(--r4)', Ultime: 'var(--r5)', Hommage: 'var(--r5)' };
 const pad = n => String(n).padStart(3, '0');
-const img = (n, big) => n === 'H' ? `img/${big ? 'c' : 't'}/hom.webp` : `img/${big ? 'c' : 't'}/${pad(n)}.webp`;
-const back = (n, num) => n === 'H' ? `img/b/hom${num || 1}.webp` : n === 0 ? 'img/b/king.webp' : `img/b/clan${byId[n].cl}.webp`;
-const cardOf = n => n === 'H' ? HOM : byId[n];
+const img = (n, big) => isHom(n) ? `img/${big ? 'c' : 't'}/${n === 'H' ? 'hom' : HOMX[n].f}.webp` : `img/${big ? 'c' : 't'}/${pad(n)}.webp`;
+const back = (n, num) => n === 'H' ? `img/b/hom${num || 1}.webp` : isHom(n) ? `img/b/${HOMX[n].f}-${num || 1}.webp` : n === 0 ? 'img/b/king.webp' : `img/b/clan${byId[n].cl}.webp`;
+const cardOf = n => n === 'H' ? HOM : isHom(n) ? HOMX[n] : byId[n];
 
 /* ---------- règles économiques ---------- */
 const H12 = 12 * 3600e3, FREE_MAX = 2;
@@ -29,7 +41,7 @@ function pickRar(t) { let r = Math.random() * 100; for (const k in t) { if ((r -
 function drawPack() {
   const out = [];
   for (let i = 0; i < 5; i++) {
-    if (i === 4) { const r = Math.random(); if (r < P_KING) { out.push(0); continue; } if (r < P_KING + P_HOM) { out.push('H'); continue; } }
+    if (i === 4) { const r = Math.random(); if (r < P_KING) { out.push(0); continue; } const h = Math.floor((r - P_KING) / P_HOM); if (h < HIDS.length) { out.push(HIDS[h]); continue; } }
     out.push(rand(POOL[pickRar(ODDS[i < 3 ? 0 : i === 3 ? 1 : 2].t)]));
   }
   return out;
@@ -378,18 +390,18 @@ function ring(pct, label, sub, col) {
   return `<div class="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="tk">${ticks}</g><circle cx="44" cy="44" r="${r}" class="gtr"/><circle cx="44" cy="44" r="${r}" class="gfl" style="stroke:${col || 'url(#gGold)'};stroke-dasharray:${c};--off:${c * (1 - v / 100)};stroke-dashoffset:${c}"/></svg><b>${label}</b><span>${sub}</span></div>`;
 }
 function viewGarage() {
-  const have = CARDS.filter(c => owned(c.n)).length + (st.hom.length ? 1 : 0);
-  const pct = Math.round(have / 102 * 100);
-  const ids = ownedSet().map(k => k === 'H' ? 'H' : +k).sort((a, b) => rk(b) - rk(a));
+  const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
+  const pct = Math.round(have / TOTAL * 100);
+  const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a));
   const star = ids.length ? ids[0] : null, sc = star === null ? null : cardOf(star);
-  const racer = ids.find(n => n !== 'H') ?? 1;
+  const racer = ids.find(n => !isHom(n)) ?? 1;
   const p = packs(), lv = lvlOf(st.xp), xp = st.xp || 0, cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
   const xpPct = Math.round((xp - cur) / (nxt - cur) * 100);
   const nm = WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote';
   const D = daily(), mDone = D.ids.filter(id => D.got[id]).length;
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
-  const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : sc && star === 0 ? 'Les 5 clans' : 'Le Créateur';
+  const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : sc && star === 0 ? 'Les 5 clans' : sc ? sc.race : '';
   $('#main').innerHTML = `<section class="view gar">
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
@@ -402,7 +414,7 @@ function viewGarage() {
       <div class="lamp" aria-hidden="true"></div>
       <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}"><i class="holo"></i><i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
-      <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${star === 'H' ? 'Collector' : 'N°' + pad(star)} · ${esc(clanOf)}</small></div>
+      <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + pad(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
     <div class="acts big"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div>
     </div><div>
@@ -410,7 +422,7 @@ function viewGarage() {
       <button class="gt" id="tPk"><div class="gimg"><div class="minipk"><img src="img/logo.webp" alt=""></div></div><b>Boosters</b><span>${p ? `${p} à ouvrir` : nf ? 'Prochain dans ' + fmt(nf).replace(/ \d+s$/, '') : 'Stock plein'}</span>${p ? `<em class="badge">${p}</em>` : ''}</button>
       <button class="gt" id="tRace"><div class="gimg"><img class="rider" src="img/s/${pad(racer)}.webp" alt=""></div><b>Course</b><span>${st.stats.w} victoire${st.stats.w > 1 ? 's' : ''} · ${st.stats.l} défaite${st.stats.l > 1 ? 's' : ''}</span></button>
       <button class="gt" id="tRoute"><div class="gimg"><img class="med" src="img/m0.webp" alt=""></div><b>Route des Clans</b><span>${routeStars()} ★ · jusqu'à The King</span></button>
-      <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / 102 cartes</span></button>
+      <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / ${TOTAL} cartes</span></button>
     </div>
     <div class="earn">
       <div class="cash" id="cash"><div class="cic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V5a4 4 0 0 1 8 0v2"/><circle cx="12" cy="15" r="1.6"/></svg></div>
@@ -455,7 +467,7 @@ function viewGarage() {
     c3.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   }
 }
-const rk = n => n === 'H' ? 7 : n === 0 ? 6 : RAR.indexOf(byId[n].rar);
+const rk = n => isHom(n) ? 7 : n === 0 ? 6 : RAR.indexOf(byId[n].rar);
 
 /* ---------- Boosters ---------- */
 let tmr = 0;
@@ -497,7 +509,7 @@ function viewBoosters() {
     </div>
     <div class="bpanel"><div class="bph"><b>Recycler les doublons</b>${d.n ? `<span>${d.n} doublon${d.n > 1 ? 's' : ''} · ${d.pts} points</span>` : ''}</div>
       ${d.n ? `<div class="brec"><div class="cic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4l3-5M17 19h3l-3-5M12 4l2 4h-4z"/><path d="M7 14 4 9l4-1M17 14l3-5-4-1M9 19h6"/></svg></div><div><b>+${d.pts} points</b><p class="note">Garde ceux dont tu as besoin pour faire évoluer tes cartes : le recyclage en masse les retire tous (1 exemplaire est toujours conservé). Pour recycler carte par carte, ouvre-la dans la Collection.</p></div></div><button class="btn ghost" id="recy">Recycler tous les doublons</button>`
-      : '<p class="note">Aucun doublon pour l\'instant. The King et la carte Hommage ne se recyclent jamais.</p>'}</div>
+      : '<p class="note">Aucun doublon pour l\'instant. The King et les cartes Hommage ne se recyclent jamais.</p>'}</div>
     <details class="bpanel bodds"><summary><b>Probabilités de tirage</b><span>Voir le détail</span></summary>${oddsTable()}</details>
   </section>`;
   const upd = () => {
@@ -527,19 +539,19 @@ function oddsTable() {
   const cols = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
   return `<table class="odds"><thead><tr><th>Position</th>${cols.map(c => `<th style="color:${RCOL[c]}">${c}</th>`).join('')}</tr></thead><tbody>
   ${ODDS.map(o => `<tr><td>${o.lbl}</td>${cols.map(c => `<td>${o.t[c] ? o.t[c] + ' %' : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-  <p class="note">En carte 5, avant la rareté : <b>Hommage « Gratzob — Le Créateur »</b> 1 chance sur 5 000, <b>The King</b> 1 chance sur 20 000. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
+  <p class="note">En carte 5, avant la rareté : <b>chacune des 5 cartes Hommage</b> (Gratzob, Alexandra, Nina, Noah, Quentin) 1 chance sur 5 000, soit environ 1 sur 1 000 pour en avoir une, <b>The King</b> 1 chance sur 20 000. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
   <p class="note">Soit, pour une carte précise : Commune ${(100 * (3 * .6) / 15).toFixed(1)} % par booster, Rare ${(100 * (3 * .4 + .7 + .5) / 40).toFixed(1)} %, Épique ${(100 * (.25 + .38) / 30).toFixed(1)} %, Ultra Rare ${(100 * (.05 + .1) / 10).toFixed(1)} %, Légendaire ${(100 * .02 / 5).toFixed(2)} %.</p>`;
 }
 function dupes() { let pts = 0, n = 0; for (const k in st.coll) { const c = byId[k]; if (!c || !c.n) continue; const x = st.coll[k] - 1; if (x > 0) { pts += x * DUST[c.rar]; n += x; } } return { pts, n }; }
 function dustBlock() { const d = dupes(); return d.n ? `<p><b>${d.n}</b> doublon${d.n > 1 ? 's' : ''} recyclable${d.n > 1 ? 's' : ''} pour <b style="color:var(--gold2)">${d.pts} points</b>.</p><button class="btn ghost" id="recy">Recycler tous les doublons</button><p class="note">Attention : les doublons servent aussi à faire monter tes cartes de niveau. Recycle seulement ceux dont tu n'as pas besoin.</p>`
-  : '<p class="note">Aucun doublon pour l\'instant. The King et la carte Hommage ne se recyclent jamais.</p>'; }
+  : '<p class="note">Aucun doublon pour l\'instant. The King et les cartes Hommage ne se recyclent jamais.</p>'; }
 function recycleAll() { const d = dupes(); for (const k in st.coll) { const c = byId[k]; if (c && c.n && st.coll[k] > 1) st.coll[k] = 1; } st.points += d.pts; save(); toast(`+${d.pts} points de garage`); route(view); }
 function openPack() {
   if (!packs()) return;
   if (st.bonus > 0) st.bonus--; else { if (st.free.stock >= FREE_MAX) st.free.t = Date.now(); st.free.stock--; }
   const cards = drawPack(); const newOnes = new Set();
   for (const n of cards) {
-    if (n === 'H') { const num = 1 + Math.floor(Math.random() * 10); st.hom.push(num); if (!st.coll.H) newOnes.add('H'); st.coll.H = (st.coll.H || 0) + 1; }
+    if (isHom(n)) { const num = 1 + Math.floor(Math.random() * 10); homNums(n).push(num); lastHom[n] = num; if (!st.coll[n]) newOnes.add(n); st.coll[n] = (st.coll[n] || 0) + 1; }
     else { if (!owned(n)) newOnes.add(n); st.coll[n] = owned(n) + 1; }
   }
   st.stats.packs++; track('pack'); save(); hdr();
@@ -550,13 +562,12 @@ const RAYC = ['', '', '#c06bff', '#ffcc33', '#ff7a1a', '#ffe9a8', '#ffe9a8', '#f
 function revealCards(cards, title, done, newOnes = new Set(cards), withPack = false) {
   const order = cards.map((n, i) => ({ n, i })).sort((a, b) => rk(a.n) - rk(b.n) || a.i - b.i).map(x => x.n); // la plus rare en dernier
   const sc = document.createElement('div'); sc.className = 'scene';
-  const homNum = st.hom[st.hom.length - 1];
   sc.innerHTML = `<div class="rays" id="rays"></div><div class="burst" id="burst"></div><div class="rar" id="rarL"></div>
     <div class="stage">
       ${withPack ? `<div class="bpack" id="bp"><div class="cap"><div class="capin"></div></div><div class="body">${packHTML()}</div><div class="cut"><i></i></div><div class="beam"></div></div>` : ''}
       <div class="stack ${withPack ? 'inpack' : ''}" id="stk">${order.map((n, i) => { const r = rk(n);
         return `<div class="cardx r${r}" data-i="${i}" style="z-index:${10 - i};--o:${i}"><div class="tilt"><div class="flip">
-          <div class="face"><img src="${back(n, homNum)}" alt="Dos de carte" draggable="false"></div>
+          <div class="face"><img src="${back(n, lastHom[n] || (isHom(n) ? homNums(n).slice(-1)[0] : 0))}" alt="Dos de carte" draggable="false"></div>
           <div class="face front"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}" draggable="false">${r >= 2 ? '<div class="holo"></div>' : ''}</div></div></div></div>`; }).join('')}</div>
     </div>
     <div class="hint"><span id="hintT">${withPack ? 'Glisse ton doigt le long du haut du booster pour l\'ouvrir' : 'Touche ou glisse la carte pour la retourner'}</span>
@@ -624,41 +635,41 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
 /* ---------- Collection ---------- */
 let colTab = 0;
 let colSort = 'num', colFilt = 'all';
-const canUp = n => { if (n === 'H' || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
+const canUp = n => { if (isHom(n) || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
 function viewCollection() {
   const tabs = [[0, 'Toutes']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm])).concat([[9, 'Spéciales']]);
-  let list = colTab === 9 ? [0, 'H'] : CARDS.filter(c => c.n && (!colTab || c.cl === colTab)).map(c => c.n);
-  if (!colTab) list = list.concat([0, 'H']);
+  let list = colTab === 9 ? [0].concat(HIDS) : CARDS.filter(c => c.n && (!colTab || c.cl === colTab)).map(c => c.n);
+  if (!colTab) list = list.concat([0], HIDS);
   const have = list.filter(n => owned(n)).length;
-  const allHave = CARDS.filter(c => owned(c.n)).length + (owned('H') ? 1 : 0), allPct = Math.round(allHave / 102 * 100);
+  const allHave = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, allPct = Math.round(allHave / TOTAL * 100);
   const rars = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
   const rc = r => { const pool = CARDS.filter(c => c.n && c.rar === r); return [pool.filter(c => owned(c.n)).length, pool.length]; };
   const ups = CARDS.filter(c => canUp(c.n)).length;
   let shown = list.slice();
   if (colFilt === 'own') shown = shown.filter(n => owned(n)); else if (colFilt === 'miss') shown = shown.filter(n => !owned(n)); else if (colFilt === 'up') shown = shown.filter(canUp);
-  if (colSort === 'rar') shown.sort((x, y) => rk(y) - rk(x) || (x === 'H' ? 999 : x) - (y === 'H' ? 999 : y));
-  else if (colSort === 'lvl') shown.sort((x, y) => (owned(y) ? (y === 'H' ? 0 : lvOf(y)) : -1) - (owned(x) ? (x === 'H' ? 0 : lvOf(x)) : -1) || rk(y) - rk(x));
+  if (colSort === 'rar') shown.sort((x, y) => rk(y) - rk(x) || (isHom(x) ? 999 + HIDS.indexOf(x) : x) - (isHom(y) ? 999 + HIDS.indexOf(y) : y));
+  else if (colSort === 'lvl') shown.sort((x, y) => (owned(y) ? (isHom(y) ? 0 : lvOf(y)) : -1) - (owned(x) ? (isHom(x) ? 0 : lvOf(x)) : -1) || rk(y) - rk(x));
   const R = 40, C = 2 * Math.PI * R;
   const clanCnt = i => CARDS.filter(c => c.cl === i && owned(c.n)).length;
   const ban = colTab >= 1 && colTab <= 5 ? `<div class="cban" style="--c:${CLANS[colTab].c}"><img src="img/m${colTab}.webp" alt=""><div><small>Clan ${pad(colTab)} · motos ${esc(CLANS[colTab].moto)}</small><b>${esc(CLANS[colTab].nm)}</b><div class="evb"><i style="width:${have / list.length * 100}%;background:var(--c)"></i></div><span>${have} / ${list.length} cartes${have === list.length ? ' · clan complet !' : ''}</span></div></div>`
-    : colTab === 9 ? `<div class="cban" style="--c:#ffe9a8"><img src="img/m0.webp" alt=""><div><small>Éditions ultra-limitées</small><b>Cartes spéciales</b><span>The King (1/1) et l'Hommage au créateur (10 exemplaires)</span></div></div>` : '';
+    : colTab === 9 ? `<div class="cban" style="--c:#ffe9a8"><img src="img/m0.webp" alt=""><div><small>Éditions ultra-limitées</small><b>Cartes spéciales</b><span>The King (1/1) et les 5 cartes Hommage de la famille (10 exemplaires chacune)</span></div></div>` : '';
   $('#main').innerHTML = `<section class="view col">
     <div class="chead">
-      <div class="cring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="gtr"/><circle cx="50" cy="50" r="${R}" class="gfl" style="stroke-dasharray:${C};stroke-dashoffset:${C};--off:${C * (1 - allPct / 100)}"/></svg><div><b>${allPct} %</b><small>${allHave} / 102</small></div></div>
+      <div class="cring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="gtr"/><circle cx="50" cy="50" r="${R}" class="gfl" style="stroke-dasharray:${C};stroke-dashoffset:${C};--off:${C * (1 - allPct / 100)}"/></svg><div><b>${allPct} %</b><small>${allHave} / ${TOTAL}</small></div></div>
       <div class="cinfo"><h1>Ma collection</h1>
         <div class="crar">${rars.map(r => { const [h, t] = rc(r); return `<span style="--rc:${RCOL[r]}"><i></i>${r === 'Ultra Rare' ? 'UR' : r === 'Légendaire' ? 'Légende' : r} <b>${h}/${t}</b></span>`; }).join('')}</div>
         ${ups ? `<button class="cup" id="cupB">▲ ${ups} à faire évoluer</button>` : ''}</div>
     </div>
-    <div class="cclans" role="toolbar" aria-label="Clans">${tabs.map(([k, l]) => { const on = colTab === k; const prog = k >= 1 && k <= 5 ? clanCnt(k) / 20 * 100 : k === 9 ? ((owned(0) ? 1 : 0) + (owned('H') ? 1 : 0)) / 2 * 100 : allPct;
+    <div class="cclans" role="toolbar" aria-label="Clans">${tabs.map(([k, l]) => { const on = colTab === k; const prog = k >= 1 && k <= 5 ? clanCnt(k) / 20 * 100 : k === 9 ? ((owned(0) ? 1 : 0) + HIDS.filter(h => owned(h)).length) / (1 + HIDS.length) * 100 : allPct;
       return `<button data-t="${k}" aria-pressed="${on}" style="--c:${k >= 1 && k <= 5 ? CLANS[k].c : '#f2b632'};--p:${prog}%"><span class="rg">${k >= 1 && k <= 5 ? `<img src="img/m${k}.webp" alt="">` : k === 9 ? '<img src="img/m0.webp" alt="">' : '<em>101</em>'}</span><small>${esc(l)}</small></button>`; }).join('')}</div>
     ${ban}
     <div class="ctools">
       <div class="seg" role="group" aria-label="Afficher">${[['all', 'Toutes'], ['own', 'Obtenues'], ['miss', 'Manquantes'], ['up', '▲ Évolution']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${colFilt === k}">${l}</button>`).join('')}</div>
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
-    <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && n !== 'H' ? lvOf(n) : 0; const up = canUp(n);
-      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (n === 'H' ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
-        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${n === 'H' ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div>`
+    <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
+      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
+        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div>`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
   </section>`;
@@ -666,7 +677,7 @@ function viewCollection() {
   $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; viewCollection(); });
   $('#cSort').onchange = e => { colSort = e.target.value; viewCollection(); };
   const cu = $('#cupB'); if (cu) cu.onclick = () => { colFilt = 'up'; colTab = 0; viewCollection(); };
-  $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = b.dataset.n === 'H' ? 'H' : +b.dataset.n; cardModal(n, canUp(n) ? 'evo' : undefined); });
+  $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n); cardModal(n, canUp(n) ? 'evo' : undefined); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.cring .gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const act = $('.cclans [aria-pressed=true]'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -685,23 +696,23 @@ const SELF_NEXT = new Set([4, 7, 11, 14, 16, 18, 47, 59, 61, 67, 68, 71, 78, 80,
 function cardModal(n, tab) {
   const c = cardOf(n), o = owned(n);
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
-  const ab = AB[c.n]; const isP = n !== 'H';
+  const ab = AB[c.n]; const isP = !isHom(n);
   let wait = ''; if (isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
-  const nums = n === 'H' ? st.hom.slice().sort((a, b) => a - b) : [];
+  const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
   m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}"><img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
-      <div class="sub">${n === 'H' ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · rejoint n\'importe quel clan' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
+      <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · rejoint n\'importe quel clan' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
       ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
-      <p class="note">Moto : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
+      <p class="note">${isHom(n) && n !== 'H' ? 'Véhicule' : 'Moto'} : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
       <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>${o > 1 && DUST[c.rar] && isP ? '<p class="note">Garde tes doublons si tu veux faire évoluer cette carte : chaque niveau en consomme.</p>' : ''}</div>`
-      : `<p class="note">${n === 'H' ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === 0 ? 'La carte la plus rare du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
+      : `<p class="note">${isHom(n) ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === 0 ? 'La carte la plus rare du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
       <div class="acts">${!o && price ? `<button class="btn" id="buy" ${st.points >= price ? '' : 'disabled'}>Obtenir · ${price} points</button>` : ''}
         ${o > 1 && DUST[c.rar] ? `<button class="btn ghost" id="dust">Recycler 1 doublon (+${DUST[c.rar]})</button>` : ''}
         <button class="btn ghost" id="cls">Fermer</button></div>
@@ -1608,8 +1619,8 @@ function tutoAI(f) {
 async function navTour() {
   const nb = k => document.querySelector(`.nav [data-go="${k}"]`);
   await coach({ el: nb('boosters'), title: 'Les boosters', text: 'Un booster gratuit toutes les 12 heures (2 en stock au maximum), plus un à chaque victoire. Ton booster d\'entraînement t\'attend : ouvre-le !' });
-  await coach({ el: nb('collection'), title: 'La collection', text: 'Les 102 cartes, rangées par clan. Les cartes qui te manquent sont assombries. Touche une carte pour la retourner et lire sa capacité.' });
-  await coach({ el: '#hdrPts', title: 'Les points de garage', text: 'Recycle tes doublons en points, puis échange-les contre la carte précise qui te manque. The King et la carte Hommage ne s\'obtiennent qu\'en booster.', pos: 'bot' });
+  await coach({ el: nb('collection'), title: 'La collection', text: 'Les 106 cartes, rangées par clan. Les cartes qui te manquent sont assombries. Touche une carte pour la retourner et lire sa capacité.' });
+  await coach({ el: '#hdrPts', title: 'Les points de garage', text: 'Recycle tes doublons en points, puis échange-les contre la carte précise qui te manque. The King et les cartes Hommage ne s\'obtiennent qu\'en booster.', pos: 'bot' });
   await coach({ el: nb('combat'), title: 'La Course', text: 'Lance des courses libres contre l\'ordinateur (commence en Balade), ou attaque la Route des Clans. Dans la collection, touche une carte pour la faire monter de niveau avec ses doublons. Bonne route, biker !', btn: 'Terminer' });
   route('boosters');
 }
