@@ -1,7 +1,7 @@
 /* BIKER DOGZ — connexion Google + sauvegarde Firestore */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp, collection, query, where, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, serverTimestamp, collection, query, where, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCeAKarwSysCco8oIZtwY5P16GIUlH7D90",
@@ -45,6 +45,19 @@ window.BDFB = {
   })
 };
 
+/* ---------- admin : liste des joueurs et cadeaux ---------- */
+const ADMIN = 'grazioso.julien@gmail.com';
+window.BDADM = {
+  isAdmin: u => !!u && u.email === ADMIN && u.emailVerified !== false,
+  async players() {
+    const qs = await getDocs(collection(db, 'joueurs'));
+    return qs.docs.map(d => { const x = d.data(); let s = null; try { s = JSON.parse(x.save); } catch (e) {} return { uid: d.id, nom: x.nom || '', email: x.email || '', maj: x.maj && x.maj.toMillis ? x.maj.toMillis() : 0, s }; });
+  },
+  gift: (to, kind, n, msg) => addDoc(collection(db, 'cadeaux'), { to, kind, n: n | 0, msg: msg || '', cree: Date.now() }),
+  gifts: (u, cb) => onSnapshot(query(collection(db, 'cadeaux'), where('to', '==', u.uid)), qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() }))), () => {}),
+  done: id => deleteDoc(doc(db, 'cadeaux', id))
+};
+
 /* ---------- multijoueur : profils, codes amis, défis ---------- */
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => 'BDZ-' + Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
@@ -82,6 +95,18 @@ window.BDMP = {
     const h = s => { s.docChanges().forEach(ch => { if (ch.type === 'removed') delete out[ch.doc.id]; else out[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; }); push(); };
     const u1 = onSnapshot(query(collection(db, 'defis'), where('a', '==', u.uid)), h, () => {});
     const u2 = onSnapshot(query(collection(db, 'defis'), where('b', '==', u.uid)), h, () => {});
+    return () => { u1(); u2(); };
+  },
+  /* classement : chiffres publics du profil */
+  stats: (u, d) => setDoc(doc(db, 'profils', u.uid), { ...d, maj: serverTimestamp() }, { merge: true }),
+  async profiles(uids) { const r = await Promise.all(uids.map(id => getDoc(doc(db, 'profils', id)).catch(() => null))); return r.filter(x => x && x.exists()).map(x => ({ uid: x.id, ...x.data() })); },
+  /* échanges de cartes */
+  async tradeCreate(u, me, f, ca, cb) { const r = await addDoc(collection(db, 'echanges'), { a: u.uid, b: f.uid, an: me.nom, bn: f.nom, ca, cb, etat: 'prop', ra: false, cree: Date.now() }); return r.id; },
+  tradeSet: (id, patch) => updateDoc(doc(db, 'echanges', id), patch),
+  tradeListen(u, cb) {
+    const out = {}; const h = s => { s.docChanges().forEach(ch => { if (ch.type === 'removed') delete out[ch.doc.id]; else out[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; }); cb(Object.values(out)); };
+    const u1 = onSnapshot(query(collection(db, 'echanges'), where('a', '==', u.uid)), h, () => {});
+    const u2 = onSnapshot(query(collection(db, 'echanges'), where('b', '==', u.uid)), h, () => {});
     return () => { u1(); u2(); };
   }
 };

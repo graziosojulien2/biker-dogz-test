@@ -3,10 +3,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
     function defi(d) { return get(/databases/$(database)/documents/defis/$(d)).data; }
+    function admin() { return signed() && request.auth.token.email == 'grazioso.julien@gmail.com' && request.auth.token.email_verified == true; }
 
     // Sauvegarde de chaque joueur : accessible uniquement par lui.
     match /joueurs/{uid} {
       allow read, delete: if signed() && request.auth.uid == uid;
+      allow read: if admin();
       allow create, update: if signed() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['save', 'nom', 'email', 'maj'])
         && request.resource.data.save is string
@@ -16,8 +18,9 @@ service cloud.firestore {
     match /profils/{uid} {
       allow read: if signed();
       allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj'])
-        && request.resource.data.nom is string && request.resource.data.nom.size() < 40;
+        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj', 'w', 'col', 'dw', 'dbl', 'sp', 'sid'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() < 40
+        && (!('dbl' in request.resource.data) || (request.resource.data.dbl is list && request.resource.data.dbl.size() <= 200));
     }
     // Codes amis : créés une seule fois, jamais modifiés.
     match /codes/{code} {
@@ -45,6 +48,31 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).a))
             && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).b))));
       }
+    }
+    // Cadeaux envoyés par l'admin (boosters, points, remise à zéro).
+    match /cadeaux/{g} {
+      allow create: if admin() && request.resource.data.keys().hasOnly(['to', 'kind', 'n', 'msg', 'cree'])
+        && request.resource.data.kind in ['booster', 'points', 'reset'] && request.resource.data.n is int
+        && request.resource.data.n >= 0 && request.resource.data.n <= 5000
+        && request.resource.data.msg is string && request.resource.data.msg.size() < 200;
+      allow read, delete: if signed() && (resource.data.to == request.auth.uid || admin());
+    }
+    // Échanges de cartes de clan entre amis.
+    match /echanges/{e} {
+      allow read: if signed() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+      allow create: if signed() && request.resource.data.a == request.auth.uid && request.resource.data.b != request.auth.uid
+        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ca', 'cb', 'etat', 'ra', 'cree'])
+        && request.resource.data.etat == 'prop' && request.resource.data.ra == false
+        && request.resource.data.ca is int && request.resource.data.cb is int
+        && request.resource.data.ca >= 1 && request.resource.data.ca <= 200
+        && request.resource.data.cb >= 1 && request.resource.data.cb <= 200;
+      allow update: if signed() && (
+        (resource.data.b == request.auth.uid && resource.data.etat == 'prop'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat']) && request.resource.data.etat in ['ok', 'non'])
+        || (resource.data.a == request.auth.uid && resource.data.etat == 'prop'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat']) && request.resource.data.etat == 'annule')
+        || (resource.data.a == request.auth.uid && resource.data.etat != 'prop' && resource.data.ra == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ra']) && request.resource.data.ra == true));
     }
     match /{document=**} { allow read, write: if false; }
   }
