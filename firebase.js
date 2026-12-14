@@ -74,9 +74,9 @@ window.BDMP = {
     const c = await getDoc(doc(db, 'codes', code)); if (!c.exists()) return null;
     const p = await getDoc(doc(db, 'profils', c.data().uid)); return p.exists() ? { uid: c.data().uid, ...p.data() } : null;
   },
-  async create(u, me, friend, ev, mode) {
+  async create(u, me, friend, ev, mode, extra) {
     const ref = doc(collection(db, 'defis'));
-    await setDoc(ref, { a: u.uid, b: friend.uid, an: me.nom, bn: friend.nom, ev, seed: Math.floor(Math.random() * 2 ** 31), cree: Date.now(), fa: false, fb: false, vua: false, vub: false, ...(mode ? { mode } : {}) });
+    await setDoc(ref, { a: u.uid, b: friend.uid, an: me.nom, bn: friend.nom, ev, seed: Math.floor(Math.random() * 2 ** 31), cree: Date.now(), fa: false, fb: false, vua: false, vub: false, ...(mode ? { mode } : {}), ...(extra || {}) });
     return ref.id;
   },
   async place(u, d, team, ch) {
@@ -101,6 +101,10 @@ window.BDMP = {
   /* classement : chiffres publics du profil */
   stats: (u, d) => setDoc(doc(db, 'profils', u.uid), { ...d, maj: serverTimestamp() }, { merge: true }),
   async profiles(uids) { const r = await Promise.all(uids.map(id => getDoc(doc(db, 'profils', id)).catch(() => null))); return r.filter(x => x && x.exists()).map(x => ({ uid: x.id, ...x.data() })); },
+  /* tournois entre amis */
+  async tourCreate(data) { const r = await addDoc(collection(db, 'tournois'), data); return r.id; },
+  tourSet: (id, key, val) => updateDoc(doc(db, 'tournois', id), { ['m.' + key]: val }),
+  tourListen: (u, cb) => onSnapshot(query(collection(db, 'tournois'), where('j', 'array-contains', u.uid)), qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() }))), () => {}),
   /* échanges de cartes */
   async tradeCreate(u, me, f, ca, cb) { const r = await addDoc(collection(db, 'echanges'), { a: u.uid, b: f.uid, an: me.nom, bn: f.nom, ca, cb, etat: 'prop', ra: false, cree: Date.now() }); return r.id; },
   tradeSet: (id, patch) => updateDoc(doc(db, 'echanges', id), patch),

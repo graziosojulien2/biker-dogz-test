@@ -109,7 +109,7 @@ async function bootWeb() {
   let started = false;
   fb.onUser(async u => {
     fbUser = u;
-    if (!u) { started = false; st = null; if (GIFT.unsub) { GIFT.unsub(); GIFT.unsub = null; } if (TR.unsub) { TR.unsub(); TR.unsub = null; TR.list = []; TR.seen = null; } if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
+    if (!u) { started = false; st = null; if (TOUR.unsub) { TOUR.unsub(); TOUR.unsub = null; TOUR.list = []; } if (GIFT.unsub) { GIFT.unsub(); GIFT.unsub = null; } if (TR.unsub) { TR.unsub(); TR.unsub = null; TR.list = []; TR.seen = null; } if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
     if (started) return; started = true;
     let local = null; try { local = JSON.parse(localStorage.getItem(wKey()) || 'null'); } catch (e) {}
     let cloud = null; try { cloud = await Promise.race([fb.load(u), sleep(9000).then(() => undefined)]); } catch (e) { cloud = undefined; }
@@ -330,7 +330,7 @@ function titles() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, R = st.route || {};
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0), T = [['Pilote du club', 1]];
   T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
-    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
+    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).length > 0], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
   CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
   return T;
 }
@@ -427,7 +427,7 @@ function myStats() {
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
   const P = st.prof || {};
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : null, vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -439,11 +439,11 @@ async function lbModal() {
   document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
   let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
   rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
-  const sid = seaInfo().id; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; });
-  const T = [['w', 'Victoires'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
-  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (a.me ? -1 : 1));
+  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; });
+  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
+  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
-      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${r[k] || 0}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
+      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
     $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); });
     $('#lbB', m).querySelectorAll('[data-pu]').forEach(li => li.onclick = () => { const r = rows.find(x => x.uid === li.dataset.pu); if (r) profModal(r.me ? null : r); }); };
@@ -597,7 +597,7 @@ function admModal(p) {
 async function mpInit() {
   if (!MPON() || MP.unsub) return;
   try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp)); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
-  trInit(); statPush(true);
+  trInit(); tourInit(); statPush(true);
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
     st.amis = st.amis || {};
@@ -621,6 +621,9 @@ function amiPanel() {
     ${play.length ? `<div class="dsec hot">À toi de jouer</div>${play.map(d => row(d, `<button class="btn red" data-dp="${d.id}">Jouer</button>`)).join('')}` : ''}
     ${see.length ? `<div class="dsec hot">Résultats prêts</div>${see.map(d => row(d, `<button class="btn" data-ds="${d.id}">Voir la course</button>`)).join('')}` : ''}
     ${wait.length ? `<div class="dsec">En attente</div>${wait.map(d => row(d, `<span class="note">Au tour de ${esc(oppName(d))}</span>`)).join('')}` : ''}
+    <div class="dsec">Tournois</div>${TOUR.list.slice().sort((a, b) => (b.cree || 0) - (a.cree || 0)).slice(0, 4).map(t => { const ch = tourChamp(t), my = tourTodo(t);
+      return `<div class="drow"><span class="dav">🏆</span><div><b>${esc(t.nom)}</b><small>${t.size} joueurs · ${ch ? `Vainqueur : ${esc(tourName(t, ch))}` : my ? 'À toi de jouer !' : 'En cours'}${t.mode === 'pilot' ? ' · 🏁 Pilote' : ''}</small></div><button class="btn ${my ? 'red' : 'ghost'} sm" data-tv="${t.id}">Voir</button></div>`; }).join('')}
+    <button class="btn ghost" id="tNew" style="width:100%;margin:6px 0 4px">🏆 Créer un tournoi</button>
     <div class="dsec">Mes amis</div>
     ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><button class="btn ghost" data-dc="${u}">Défier</button></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
     ${done.length ? `<div class="dsec">Derniers défis</div>${done.map(d => row(d, `${res(d)}<button class="btn ghost sm" data-ds="${d.id}">Revoir</button>`)).join('')}` : ''}
@@ -628,6 +631,8 @@ function amiPanel() {
   </div>`;
 }
 function bindAmi(M, teamOk) {
+  const tn = $('#tNew'); if (tn) tn.onclick = tourNew;
+  M.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { const t = TOUR.list.find(x => x.id === b.dataset.tv); if (t) tourModal(t); });
   const cp = $('#cpCode'); if (cp) cp.onclick = async () => { const c = MP.me.code, t = `Ajoute-moi sur BIKER DOGZ avec mon code ami : ${c}`;
     if (navigator.share) { try { await navigator.share({ text: t, url: location.origin + location.pathname }); return; } catch (e) {} }
     try { await navigator.clipboard.writeText(c); toast('Code copié'); } catch (e) { toast(c); } };
@@ -688,10 +693,62 @@ async function defiWatch(d) {
   $('#goB').textContent = 'Lancer la course'; $('#goB').onclick = runMatch;
   drawGrid(); $('#hand').style.display = 'none'; $('#gtip').textContent = `Placements révélés ! Toi contre ${oppName(d)}.`; sfx('rev');
 }
+/* ---------- tournois entre amis (4 ou 8 joueurs, à élimination directe) ---------- */
+const TOUR = { unsub: null, list: [] };
+const tKey = (r, k) => `r${r}m${k}`;
+const tRounds = t => Math.log2(t.size);
+const tourName = (t, u) => u === (fbUser && fbUser.uid) ? 'toi' : (t.n[t.j.indexOf(u)] || 'Pilote');
+function tPlayers(t, r, k) { if (r === 0) return [t.j[2 * k], t.j[2 * k + 1]]; const a = (t.m[tKey(r - 1, 2 * k)] || {}).w || null, b = (t.m[tKey(r - 1, 2 * k + 1)] || {}).w || null; return [a, b]; }
+const tourChamp = t => (t.m[tKey(tRounds(t) - 1, 0)] || {}).w || null;
+function tourTodo(t) { const me = fbUser.uid; for (let r = 0; r < tRounds(t); r++) for (let k = 0; k < t.size >> (r + 1); k++) { const [a, b] = tPlayers(t, r, k), mm = t.m[tKey(r, k)] || {}; if (a && b && (a === me || b === me) && !mm.w) { if (!mm.d) return { r, k, a, b, start: 1 }; const d = MP.defis.find(x => x.id === mm.d); if (d && (dState(d) === 'play' || dState(d) === 'see')) return { r, k, a, b, d }; } } return null; }
+function tourInit() {
+  if (TOUR.unsub || !window.BDMP.tourListen) return;
+  TOUR.unsub = window.BDMP.tourListen(fbUser, list => { TOUR.list = list; st.tourW = st.tourW || {}; let ch = false;
+    for (const t of list) { if (tourChamp(t) === fbUser.uid && !st.tourW[t.id]) { st.tourW[t.id] = 1; st.bonus += 2; ch = true; setTimeout(() => toast(`🏆 Tu remportes « ${t.nom} » ! +2 boosters`), 600); } }
+    if (ch) { save(); hdr(); } mpBadge(); if (view === 'combat' && clvl === 'ami' && !$('#arena') && !document.querySelector('.modal')) keepY(viewCombat); });
+}
+function tourNew() {
+  const amis = Object.entries(st.amis || {}); const sel = new Set(); const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { const n = sel.size, ok = n === 3 || n === 7;
+    m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>🏆 Nouveau tournoi</h2><p class="note">Choisis 3 amis (tournoi à 4) ou 7 amis (tournoi à 8). Élimination directe : chaque match est un défi en 5 épreuves, joué quand chacun veut. Le vainqueur gagne 2 boosters.</p>
+      <div class="tami">${amis.map(([u, f]) => `<button class="chip ${sel.has(u) ? 'on' : ''}" data-f="${u}">${esc(f.nom || 'Ami')}</button>`).join('') || '<p class="note">Ajoute d\'abord des amis avec leur code.</p>'}</div>
+      <p class="note">${n} ami${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} · mode ${st.pmode === 'pilot' ? '🏁 Pilote' : 'Classique'} (celui choisi en haut de la page Course)</p>
+      <div class="acts"><button class="btn red" id="tGo" ${ok ? '' : 'disabled'}>Lancer le tournoi${ok ? ` à ${n + 1}` : ''}</button><button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+    m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const u = b.dataset.f; if (sel.has(u)) sel.delete(u); else if (sel.size < 7) sel.add(u); draw(); });
+    const g = $('#tGo', m); if (g) g.onclick = async () => { g.disabled = true; const j = [fbUser.uid, ...sel].sort(() => Math.random() - 0.5);
+      const data = { org: fbUser.uid, nom: `Tournoi de ${MP.me.nom}`, j, n: j.map(u => u === fbUser.uid ? MP.me.nom : (st.amis[u] || {}).nom || 'Pilote'), size: j.length, m: {}, mode: st.pmode === 'pilot' ? 'pilot' : 'classic', cree: Date.now() };
+      try { const id = await window.BDMP.tourCreate(data); m.remove(); toast('Tournoi lancé !'); tourModal({ id, ...data }); } catch (e) { g.disabled = false; toast('Impossible de créer le tournoi (réseau ?)'); } };
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
+function tourModal(t0) {
+  const m = document.createElement('div'); m.className = 'modal';
+  const RN = (r, R) => R - r === 1 ? 'Finale' : R - r === 2 ? 'Demi-finales' : 'Quarts de finale';
+  const draw = () => { const t = TOUR.list.find(x => x.id === t0.id) || t0, R = tRounds(t), me = fbUser.uid, champ = tourChamp(t);
+    m.innerHTML = `<div class="box tbox" style="grid-template-columns:1fr;max-width:760px"><div class="info"><h2>🏆 ${esc(t.nom)}</h2><div class="sub">${t.size} joueurs · ${t.mode === 'pilot' ? '🏁 mode Pilote' : 'mode Classique'}</div>
+      ${champ ? `<div class="tchamp">👑 ${esc(tourName(t, champ))} ${champ === me ? 'remportes' : 'remporte'} le tournoi !</div>` : ''}
+      <div class="brk">${Array.from({ length: R }, (_, r) => `<div class="brc"><small>${RN(r, R)}</small>${Array.from({ length: t.size >> (r + 1) }, (_, k) => { const [a, b] = tPlayers(t, r, k), mm = t.m[tKey(r, k)] || {}; const mine = a && b && (a === me || b === me) && !mm.w;
+        const d = mm.d && MP.defis.find(x => x.id === mm.d), ds = d ? dState(d) : null;
+        const act = !mine ? '' : !mm.d ? `<button class="btn red sm" data-ts="${r}:${k}">Lancer le match</button>` : ds === 'play' ? `<button class="btn red sm" data-tp="${mm.d}">Placer mes pilotes</button>` : ds === 'see' ? `<button class="btn sm" data-tw="${mm.d}">Voir la course</button>` : '<small class="note">En attente de l\'autre joueur</small>';
+        const pl = u => u ? `<span class="${mm.w ? (mm.w === u ? 'win' : 'out') : ''} ${u === me ? 'me' : ''}">${esc(tourName(t, u))}</span>` : '<span class="tbd">…</span>';
+        return `<div class="bm">${pl(a)}${pl(b)}${act}</div>`; }).join('')}</div>`).join('')}</div>
+      <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+    m.querySelectorAll('[data-ts]').forEach(b => b.onclick = async () => { const [r, k] = b.dataset.ts.split(':').map(Number), [a, bb] = tPlayers(t, r, k), opp = a === me ? bb : a;
+      if (rsel.length !== 5) { toast('Compose d\'abord ton équipe de 5 pilotes sur la page Course'); return; } b.disabled = true;
+      try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5), key = tKey(r, k), nm = tourName(t, opp), mode = t.mode === 'pilot' ? 'pilot' : undefined;
+        const id = await window.BDMP.create(fbUser, MP.me, { uid: opp, nom: nm }, ev, mode, { tn: t.id, tm: key });
+        await window.BDMP.tourSet(t.id, key, { a: me, b: opp, d: id }); m.remove();
+        defiPlace({ id, a: me, b: opp, an: MP.me.nom, bn: nm, ev, fa: false, fb: false, mode, tn: t.id, tm: key }); } catch (e) { b.disabled = false; toast('Impossible de lancer le match (réseau ?)'); } });
+    m.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.tp); if (!d) return; if (rsel.length !== 5) return toast('Compose d\'abord ton équipe de 5 pilotes sur la page Course'); m.remove(); defiPlace(d); });
+    m.querySelectorAll('[data-tw]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.tw); if (d) { m.remove(); defiWatch(d); } });
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
 const REACTS = ['GG 🤝', 'Bien joué 👏', '🔥🔥🔥', 'Revanche ! 😤', 'Trop fort 😂', 'La prochaine fois… 😏'];
 function amiFinish() {
   const d = MCTX.d, w = MT.winner, wins = MT.wins, ar = $('#arena'); if (!ar) return;
   st.mpres = st.mpres || {}; const first = !st.mpres[d.id]; const rew = [];
+  if (d.tn && d.tm && window.BDMP.tourSet) window.BDMP.tourSet(d.tn, d.tm, { a: d.a, b: d.b, d: d.id, w: w === 0 ? fbUser.uid : oppUid(d) }).catch(() => {});
   if (first) {
     st.mpres[d.id] = w === 0 ? 'w' : 'l'; const ks = Object.keys(st.mpres); if (ks.length > 80) delete st.mpres[ks[0]];
     st.amis = st.amis || {}; const f = st.amis[oppUid(d)] = st.amis[oppUid(d)] || { nom: oppName(d), w: 0, l: 0 }; if (w === 0) f.w = (f.w || 0) + 1; else f.l = (f.l || 0) + 1;
@@ -1231,6 +1288,7 @@ function viewCombat() {
     ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king === 'q' ? 'Le défi de la Queen' : R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
     : `<div class="crhead"><img src="img/m9.webp" alt=""><div><h1>Course</h1><p class="note">5 épreuves face à un adversaire : 3 gagnées = victoire, et des cartes à retourner.</p></div></div>
     <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
+    ${bossHTML()}
     <h2 class="sh step"><span>1</span>Choisis la difficulté</h2>
     <div class="difs ${MPON() ? 'four' : ''}">${Object.keys(LVL).map(lvlCard).join('')}${MPON() ? `<button class="dif ami ${clvl === 'ami' ? 'on' : ''}" data-l="ami" aria-pressed="${clvl === 'ami'}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0"/></svg></span><b>Amis</b><small>Défi</small><em>+25 pts · 40 XP</em>${mpTodo() ? `<i class="nbdg">${mpTodo()}</i>` : ''}</button>` : ''}</div>
     ${MPON() && clvl === 'ami' ? amiPanel() : ''}`}
@@ -1277,6 +1335,7 @@ function viewCombat() {
   const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); sfx('flip'); keepY(viewCombat); };
   M.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const t = (st.teams.saved || [])[+b.dataset.st]; if (!t) return; const ok = t.t.filter(n => owned(n)); rsel = ok.slice(0, 5); if (ok.length < t.t.length) toast('Certaines cartes ne sont plus dans ta collection'); sfx('flip'); keepY(viewCombat); });
   const sv = $('#stSave'); if (sv) sv.onclick = () => teamsModal();
+  const bg = $('#bossGo'); if (bg) bg.onclick = bossGo;
   M.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { st.pmode = b.dataset.pm; save(); sfx('flip'); if (st.pmode === 'pilot' && !st.pmHelp) { st.pmHelp = 1; save(); pilotHelp(); } keepY(viewCombat); });
   if (MPON() && clvl === 'ami' && !R) bindAmi(M, full && u <= B$);
   const ga = $('#goAmi'); if (ga) ga.onclick = () => { const p = $('#amiP'); if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); };
@@ -1315,7 +1374,7 @@ async function startMatch(team, opp, ctx) {
   if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot';
   MCTX = ctx; const lvl = ctx.lvl || 'run';
   const o = opp || raceOpp(team, lvl);
-  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl });
+  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl, rng: ctx.rng });
   MT.oppCl = o.cl; MT.oppLv = o.lv || 1; mSel = null;
   TU = ctx.kind === 'tuto' ? { step: 0 } : null;
   const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
@@ -1433,6 +1492,27 @@ function chauffe(racers, evs) {
         out.push({ s: Math.round(a.me * 100) / 100, n: Math.round(n * 100) / 100 }); dots[i].classList.remove('cur'); dots[i].classList.add('ok'); }
       m.remove(); done(out); };
   });
+}
+/* ---------- le boss du jour : le même pour tout le monde ---------- */
+function bossToday() {
+  const d = today(); let h = 2166136261; for (const ch of d) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const cl = CLS[h % CLS.length], P = CARDS.filter(c => c.cl === cl), by = r => P.filter(c => c.rar === r).sort((a, b) => tot(b) - tot(a));
+  const team = [by('Légendaire')[0], ...by('Ultra Rare').slice(0, 2), ...by('Épique').slice(0, 2)].filter(Boolean).map(c => c.n);
+  const lv = 3 + (h >> 4) % 3;
+  return { d, cl, team, lv, seed: h, leader: team[0] };
+}
+function bossHTML() {
+  const B = bossToday(), S = st.boss && st.boss.d === B.d ? st.boss : { tries: 0, best: null }, left = Math.max(0, 3 - S.tries), c = byId[B.leader];
+  return `<div class="bossd" style="--c:${CLANS[B.cl].c}"><img src="${img(B.leader, 1)}" alt=""><div><small>👹 Boss du jour · clan ${esc(CLANS[B.cl].nm)} · niveau ${B.lv}</small><b>${esc(c.name)} et sa bande</b>
+    <span>${S.best !== null ? `Ton record : ${S.best >= 0 ? '+' : ''}${S.best.toFixed(2).replace('.', ',')} s · ` : ''}${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''} aujourd'hui</span></div>
+    <button class="btn red sm" id="bossGo" ${left ? '' : 'disabled'}>${left ? 'Affronter' : 'Demain !'}</button></div>`;
+}
+function bossGo() {
+  const B = bossToday(), S = st.boss && st.boss.d === B.d ? st.boss : { tries: 0 };
+  if (S.tries >= 3) return toast('Plus d\'essai aujourd\'hui : reviens demain');
+  if (rsel.length !== 5) return toast('Compose d\'abord ton équipe de 5 pilotes ci-dessous');
+  st.teams.race = rsel.slice(); save();
+  startMatch(rsel.slice(), { cl: B.cl, team: B.team, lv: B.lv }, { kind: 'boss', lvl: 'legende', rng: mulberry(B.seed) });
 }
 function steamsHTML() {
   const L = st.teams.saved || [];
@@ -1611,6 +1691,14 @@ function matchFinish() {
   const rew = []; let starsTxt = ''; const stars = w === 0 ? wins - 2 : 0; let picks = stars;
   if (MCTX.kind !== 'tuto') track('fight');
   if (MCTX.kind === 'tuto') { const first = !st.tuto; st.tuto = 1; if (first) st.bonus++; rew.push(first ? 'Tutoriel terminé · +1 booster offert' : 'Tutoriel terminé'); picks = Math.max(1, picks); }
+  else if (MCTX.kind === 'boss') {
+    const B = bossToday(), sc = Math.round(MT.res.reduce((a, r) => a + (r.tb - r.ta), 0) * 100) / 100;
+    st.boss = st.boss && st.boss.d === B.d ? st.boss : { d: B.d, tries: 0, best: null, won: 0 };
+    st.boss.tries++; const rec = st.boss.best === null || sc > st.boss.best; if (rec) st.boss.best = sc;
+    if (w === 0) { st.stats.w++; track('win'); st.points += 40; rew.push('+40 points'); if (!st.boss.won) { st.boss.won = 1; st.bonus++; rew.push('1re victoire contre le boss du jour : +1 booster'); } } else { st.stats.l++; st.points += 10; rew.push('+10 points'); }
+    addXp(w === 0 ? 60 : 20); rew.push(`+${w === 0 ? 60 : 20} XP`);
+    rew.push(`Score : ${sc >= 0 ? '+' : ''}${sc.toFixed(2).replace('.', ',')} s${rec ? ' · nouveau record !' : ''}`); statPush(true);
+  }
   else if (MCTX.kind === 'route') {
     st.route = st.route || {}; const key = MCTX.king === 'q' ? 'queen' : MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king === 'q' ? queenStage() : MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
     const old = st.route[key] || 0;
@@ -1647,7 +1735,7 @@ function matchFinish() {
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
     ${picks ? `<p class="pickt" id="pickt">Retourne ${picks} carte${picks > 1 ? 's' : ''} : elle${picks > 1 ? 's' : ''} rejoin${picks > 1 ? 'nent' : 't'} ta collection</p>
     <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
-    <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
+    <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : MCTX.kind === 'boss' ? 'Réessayer' : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
   ar.appendChild(e);
   let left = picks;
   e.querySelectorAll('.pk').forEach(b => b.onclick = () => {
@@ -1661,7 +1749,7 @@ function matchFinish() {
   const out = v => { ar.remove(); MT = null; route(v); };
   const eT = $('#eT', e); if (eT) eT.onclick = () => { out('garage'); navTour(); };
   const eQ = $('#eQ', e); if (eQ) eQ.onclick = () => out(ctx.kind === 'route' ? 'route' : 'combat');
-  const eR = $('#eR', e); if (eR) eR.onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); ar.remove(); MT = null; startMatch(team, ctx.kind === 'route' ? opp : null, ctx); };
+  const eR = $('#eR', e); if (eR) eR.onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); if (ctx.kind === 'boss') { ar.remove(); MT = null; route('combat'); return bossGo(); } ar.remove(); MT = null; startMatch(team, ctx.kind === 'route' ? opp : null, ctx); };
   if (TU) coach({ el: '.pickg', title: 'Tes récompenses', text: 'Comme dans les jeux de cartes de course : selon tes victoires, tu retournes 1 à 3 cartes face cachée. Elles rejoignent ta collection, et leurs doublons servent à faire monter tes cartes de niveau.', pos: 'top' });
 }
 

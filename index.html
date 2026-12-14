@@ -762,6 +762,17 @@ body[data-dir=l] #main>.view{animation:viewL .36s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewR{from{opacity:0;transform:translateX(36px)}}@keyframes viewL{from{opacity:0;transform:translateX(-36px)}}
 .nav .ign.vroom i{animation:vroom .8s cubic-bezier(.3,1.6,.4,1)}
 @keyframes vroom{0%{transform:scale(1)}15%{transform:scale(.86) rotate(-8deg)}30%{transform:scale(1.14) rotate(6deg);box-shadow:0 0 0 4px #15110e,0 0 0 6px #ffdf7a,0 0 44px #ff3b3b}45%{transform:scale(.96) rotate(-3deg)}60%{transform:scale(1.06) rotate(2deg)}100%{transform:none}}
+
+/* boss du jour, tournois */
+.bossd{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:radial-gradient(120% 140% at 0 50%,color-mix(in srgb,var(--c) 40%,transparent),transparent 60%),linear-gradient(#2a0f0f,#120909);box-shadow:inset 0 0 0 1.5px #ff4d4d88,0 10px 24px #000b}
+.bossd img{width:58px;border-radius:6px;transform:rotate(-5deg);box-shadow:0 6px 14px #000c}.bossd>div{flex:1;min-width:0;display:grid}.bossd small{color:#ffb3b3;font-size:12px;font-weight:700}
+.bossd b{font-family:"Alfa Slab One";font-weight:400;font-size:18px}.bossd span{color:var(--mute);font-size:13px}
+.tbox .brk{display:flex;gap:12px;overflow-x:auto;padding:8px 2px}.brc{flex:1;min-width:150px;display:grid;align-content:space-around;gap:10px}.brc>small{color:var(--gold2);font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+.bm{display:grid;gap:4px;padding:8px;border-radius:12px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff1c}.bm span{padding:4px 8px;border-radius:8px;background:#0006;font-weight:700}
+.bm span.win{background:#f2b632;color:#1a1006}.bm span.out{opacity:.45;text-decoration:line-through}.bm span.me{box-shadow:inset 0 0 0 1px #7be08a}.bm span.tbd{color:var(--mute)}
+.bm .btn{margin-top:4px}
+.tchamp{margin:10px 0;padding:10px;border-radius:12px;text-align:center;font-weight:800;font-size:18px;background:linear-gradient(90deg,#f2b63244,#f2b63211);color:#ffe9a8}
+.tami .chip.on{background:var(--gold2);color:#1a1006}
 </style>
 <div id="intro" class="intro" aria-label="Vidéo d'introduction"><video id="introV" playsinline webkit-playsinline preload="auto" poster="media/intro.jpg" src="media/intro.mp4"></video><div class="istart" id="iStart" role="button" tabindex="0"><img src="img/logo.webp" alt="BIKER DOGZ"><button class="btn" type="button">Touche pour démarrer</button><small>Son activé · monte le volume</small></div><button class="iskip" id="iSkip" type="button" hidden>Passer ›</button></div>
 <div id="app">

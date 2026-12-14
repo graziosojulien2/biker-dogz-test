@@ -18,7 +18,7 @@ service cloud.firestore {
     match /profils/{uid} {
       allow read: if signed();
       allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj', 'w', 'col', 'dw', 'dbl', 'sp', 'sid', 'vit', 'ti', 'ba', 'own'])
+        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj', 'w', 'col', 'dw', 'dbl', 'sp', 'sid', 'vit', 'ti', 'ba', 'own', 'bj'])
         && request.resource.data.nom is string && request.resource.data.nom.size() < 40
         && (!('dbl' in request.resource.data) || (request.resource.data.dbl is list && request.resource.data.dbl.size() <= 200));
     }
@@ -32,7 +32,7 @@ service cloud.firestore {
     match /defis/{d} {
       allow read: if signed() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
       allow create: if signed() && request.resource.data.a == request.auth.uid && request.resource.data.b != request.auth.uid
-        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub', 'mode'])
+        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub', 'mode', 'tn', 'tm'])
         && request.resource.data.fa == false && request.resource.data.fb == false;
       allow update: if signed() && (
         (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fa', 'vua', 'xa'])
@@ -49,6 +49,15 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).a))
             && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).b))));
       }
+    }
+    // Tournois entre amis : les participants mettent à jour le tableau des matchs.
+    match /tournois/{t} {
+      allow read: if signed() && request.auth.uid in resource.data.j;
+      allow create: if signed() && request.resource.data.org == request.auth.uid && request.auth.uid in request.resource.data.j
+        && request.resource.data.keys().hasOnly(['org', 'nom', 'j', 'n', 'size', 'm', 'mode', 'cree'])
+        && request.resource.data.j is list && (request.resource.data.j.size() == 4 || request.resource.data.j.size() == 8);
+      allow update: if signed() && request.auth.uid in resource.data.j
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m']);
     }
     // Cadeaux envoyés par l'admin (boosters, points, remise à zéro).
     match /cadeaux/{g} {
