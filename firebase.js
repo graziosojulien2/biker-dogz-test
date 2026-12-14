@@ -74,20 +74,20 @@ window.BDMP = {
     const c = await getDoc(doc(db, 'codes', code)); if (!c.exists()) return null;
     const p = await getDoc(doc(db, 'profils', c.data().uid)); return p.exists() ? { uid: c.data().uid, ...p.data() } : null;
   },
-  async create(u, me, friend, ev) {
+  async create(u, me, friend, ev, mode) {
     const ref = doc(collection(db, 'defis'));
-    await setDoc(ref, { a: u.uid, b: friend.uid, an: me.nom, bn: friend.nom, ev, seed: Math.floor(Math.random() * 2 ** 31), cree: Date.now(), fa: false, fb: false, vua: false, vub: false });
+    await setDoc(ref, { a: u.uid, b: friend.uid, an: me.nom, bn: friend.nom, ev, seed: Math.floor(Math.random() * 2 ** 31), cree: Date.now(), fa: false, fb: false, vua: false, vub: false, ...(mode ? { mode } : {}) });
     return ref.id;
   },
-  async place(u, d, team) {
+  async place(u, d, team, ch) {
     const side = d.a === u.uid ? 'a' : 'b'; const bt = writeBatch(db);
-    bt.set(doc(db, 'defis', d.id, 'places', u.uid), { team });
+    bt.set(doc(db, 'defis', d.id, 'places', u.uid), ch ? { team, ch } : { team });
     bt.update(doc(db, 'defis', d.id), { ['f' + side]: true });
     await bt.commit();
   },
   async places(d) {
     const [pa, pb] = await Promise.all([getDoc(doc(db, 'defis', d.id, 'places', d.a)), getDoc(doc(db, 'defis', d.id, 'places', d.b))]);
-    return { a: pa.exists() ? pa.data().team : null, b: pb.exists() ? pb.data().team : null };
+    return { a: pa.exists() ? pa.data().team : null, b: pb.exists() ? pb.data().team : null, cha: pa.exists() ? pa.data().ch || null : null, chb: pb.exists() ? pb.data().ch || null : null };
   },
   seen(u, d) { const side = d.a === u.uid ? 'a' : 'b'; return setDoc(doc(db, 'defis', d.id), { ['vu' + side]: true }, { merge: true }); },
   listen(u, cb) {

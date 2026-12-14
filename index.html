@@ -648,6 +648,48 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .pmed{position:relative}.pmed.fr{padding:4px;background:conic-gradient(from var(--fa,0deg),#b48cff,#ffd76a,#5affea,#ff5ad8,#b48cff);animation:frspin 6s linear infinite;box-shadow:0 0 18px #b48cff99}
 @property --fa{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes frspin{to{--fa:360deg}}
 .frb{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:900;padding:0 6px;border-radius:999px;background:#b48cff;color:#120d09;box-shadow:0 2px 6px #000a}
+
+/* mode Pilote : sélecteur, feux, nitro, photo finish, podium */
+.pmode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.pmode button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:linear-gradient(#251b13,#110c09);box-shadow:inset 0 0 0 1px #ffffff22;min-height:60px}
+.pmode button span{grid-row:1/3;font-size:26px}.pmode button b{font-family:"Alfa Slab One";font-weight:400;font-size:18px}.pmode button small{color:var(--mute);font-size:12px;line-height:1.2}
+.pmode button[aria-checked="true"]{background:radial-gradient(120% 120% at 0 0,#f2b63233,transparent 60%),linear-gradient(#3a2812,#170f09);box-shadow:inset 0 0 0 2px var(--gold2),0 0 18px #f2b63244}
+.pmode button[data-pm="pilot"][aria-checked="true"]{box-shadow:inset 0 0 0 2px #ff5a3d,0 0 18px #ff5a3d55}
+.lights{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:10px;background:#0006;pointer-events:none;transition:opacity .3s}
+.lights.out{opacity:0}.lights p{margin:0;font-weight:800;color:#fff;text-shadow:0 2px 6px #000;font-size:16px}
+.lamps{display:flex;gap:12px;padding:12px 16px;border-radius:16px;background:#111;box-shadow:0 10px 30px #000c,inset 0 0 0 2px #333}
+.lamps i{width:42px;height:42px;border-radius:50%;background:#2a0b0b;box-shadow:inset 0 3px 8px #000}
+.lamps i.on{background:radial-gradient(circle at 40% 35%,#ff8a80,#e01010 60%);box-shadow:0 0 22px #ff2a2a,inset 0 -3px 6px #600}
+.lamps i.g{background:#0b2a12}.lamps i.g.on{background:radial-gradient(circle at 40% 35%,#b8ffb0,#20d040 60%);box-shadow:0 0 30px #2aff5a}
+.nqte{position:absolute;left:4%;right:4%;bottom:74px;z-index:30;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;transition:opacity .3s}.nqte.out{opacity:0}
+.nbar{position:relative;height:22px;border-radius:999px;background:#000b;box-shadow:inset 0 0 0 2px #ffffff44;overflow:hidden}
+.nbar .no{position:absolute;top:0;bottom:0;background:#ffb02e88}.nbar .ng{position:absolute;top:0;bottom:0;background:#2fdf6a;box-shadow:0 0 12px #2fdf6a}
+.ncur{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff}
+.nbtn{min-height:54px;padding:0 18px;border-radius:14px;font-family:"Alfa Slab One";font-size:20px;color:#fff;background:linear-gradient(#3dc4ff,#1a6dff);box-shadow:0 0 20px #3d9bff,inset 0 -3px 0 #0b3a9a;animation:pulse .8s infinite}
+.qflash{position:absolute;left:50%;top:40%;z-index:31;transform:translate(-50%,-50%);display:grid;justify-items:center;font-family:"Alfa Slab One";font-size:clamp(22px,6vw,34px);color:#fff;text-shadow:0 3px 0 #000,0 0 18px #000;animation:qf 1.5s ease-out forwards;pointer-events:none;white-space:nowrap}
+.qflash b{font-family:inherit;font-size:.7em;color:#7dff9a}.qflash.top{color:#ffd76a}.qflash.bad{color:#ff8a8a}.qflash.bad b{color:#ff8a8a}
+@keyframes qf{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
+.photo{position:absolute;left:0;right:0;top:44%;z-index:29;text-align:center;font-family:"Alfa Slab One";font-size:clamp(26px,8vw,44px);letter-spacing:.06em;color:#fff;text-shadow:0 0 20px #000,0 3px 0 #000;animation:qf 2s ease-out forwards;pointer-events:none}
+.d3v:has(.photo) canvas{filter:saturate(.3) contrast(1.15)}
+.podium{position:relative;display:grid;justify-items:center;margin:-6px 0 8px;padding-top:8px;overflow:hidden}
+.pstep{display:grid;justify-items:center;gap:2px;position:relative;z-index:1}.pstep img{width:96px;border-radius:8px;box-shadow:0 10px 24px #000c,0 0 0 2px var(--gold2);animation:pup .7s cubic-bezier(.2,1.5,.4,1) both}
+.pstep small{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-top:6px}.pstep b{font-family:"Alfa Slab One";font-weight:400;color:var(--gold2)}
+.pblk{width:130px;height:34px;margin-top:4px;border-radius:8px 8px 0 0;background:linear-gradient(#f2b632,#9a6410);display:grid;place-items:center;box-shadow:0 8px 18px #000a}.pblk span{font-family:"Alfa Slab One";color:#2a1806;font-size:22px}
+.podium.lose .pblk{background:linear-gradient(#8a8f96,#4a4e54)}
+.precap{display:flex;gap:6px;margin-top:10px}.precap span{display:grid;justify-items:center;min-width:44px;padding:4px 6px;border-radius:10px;background:#ffffff0c;font-size:12px;color:var(--mute)}
+.precap span b{font-size:16px}.precap .ok b{color:#7be08a}.precap .ko b{color:#ff8a8a}.precap small{font-size:11px}
+.stamp{position:absolute;right:4%;top:54%;z-index:2;padding:4px 12px;border:3px solid #ff4f4f;border-radius:8px;color:#ff4f4f;font-family:"Alfa Slab One";font-size:20px;transform:rotate(-14deg);animation:stamp .5s .5s cubic-bezier(.2,1.6,.4,1) both;background:#0006}
+@keyframes stamp{from{opacity:0;transform:rotate(-14deg) scale(2.4)}to{opacity:1;transform:rotate(-14deg) scale(1)}}
+@keyframes pup{from{transform:translateY(30px) scale(.7);opacity:0}}
+.confe{position:absolute;inset:0;pointer-events:none}.confe i{position:absolute;top:-12px;left:var(--x);width:8px;height:12px;background:var(--c);animation:conf 2.6s var(--d) linear infinite}
+@keyframes conf{to{transform:translateY(260px) rotate(540deg)}}
+.chauffe .chs{display:flex;gap:8px;margin:10px 0}.chauffe .chs span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff12;font-weight:800}
+.chauffe .chs span.cur{background:var(--gold2);color:#1a1006;animation:pulse 1s infinite}.chauffe .chs span.ok{background:#2fbf71}
+.chost{position:relative;min-height:260px;border-radius:14px;overflow:hidden;background:radial-gradient(#2a1f16,#0c0907)}
+.chc{display:grid;justify-items:center;padding:14px}.chc img{height:120px;object-fit:contain}.chc small{color:var(--mute)}
+.chost .nqte{bottom:10px}
+.phelp{padding-left:20px;display:grid;gap:8px;margin:10px 0}
+.gfxs{margin-top:6px}
 </style>
 <div id="intro" class="intro" aria-label="Vidéo d'introduction"><video id="introV" playsinline webkit-playsinline preload="auto" poster="media/intro.jpg" src="media/intro.mp4"></video><div class="istart" id="iStart" role="button" tabindex="0"><img src="img/logo.webp" alt="BIKER DOGZ"><button class="btn" type="button">Touche pour démarrer</button><small>Son activé · monte le volume</small></div><button class="iskip" id="iSkip" type="button" hidden>Passer ›</button></div>
 <div id="app">
@@ -1032,6 +1074,7 @@ box-shadow:inset 0 40px 60px #0d0805}
 <script>window.BD_WEB = 1;</script>
 <script type="module" src="firebase.js"></script>
 <script src="lib/three.min.js"></script>
+<script src="lib/post.js"></script>
 <script src="cards.js"></script>
 <script src="engine.js"></script>
 <script src="race.js"></script>

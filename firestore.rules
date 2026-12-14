@@ -32,7 +32,7 @@ service cloud.firestore {
     match /defis/{d} {
       allow read: if signed() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
       allow create: if signed() && request.resource.data.a == request.auth.uid && request.resource.data.b != request.auth.uid
-        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub'])
+        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub', 'mode'])
         && request.resource.data.fa == false && request.resource.data.fb == false;
       allow update: if signed() && (
         (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fa', 'vua'])
@@ -42,7 +42,8 @@ service cloud.firestore {
       // Placements secrets : lisibles par l'adversaire seulement quand les deux ont validé.
       match /places/{p} {
         allow create: if signed() && p == request.auth.uid && (defi(d).a == p || defi(d).b == p)
-          && request.resource.data.keys().hasOnly(['team']) && request.resource.data.team is list && request.resource.data.team.size() == 5;
+          && request.resource.data.keys().hasOnly(['team', 'ch']) && request.resource.data.team is list && request.resource.data.team.size() == 5
+          && (!('ch' in request.resource.data) || (request.resource.data.ch is list && request.resource.data.ch.size() == 5));
         allow read: if signed() && (p == request.auth.uid
           || ((defi(d).a == request.auth.uid || defi(d).b == request.auth.uid)
             && exists(/databases/$(database)/documents/defis/$(d)/places/$(defi(d).a))

@@ -583,8 +583,8 @@ function bindAmi(M, teamOk) {
   M.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => {
     if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); const t = $('#teambar'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const u = b.dataset.dc, f = st.amis[u]; b.disabled = true;
-    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev);
-      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false }); }
+    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const mode = st.pmode === 'pilot' ? 'pilot' : undefined; const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev, mode);
+      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode }); }
     catch (e) { toast('Impossible de lancer le défi (réseau ?)'); b.disabled = false; }
   });
   M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
@@ -610,7 +610,8 @@ function defiPlace(d) {
   $('#goB').onclick = async () => {
     if (!MT.ready()) return; const gb = $('#goB'); gb.disabled = true; gb.textContent = 'Envoi…';
     const team = MT.slot.map(k => ({ n: MT.mine[k].n, tunes: MT.mine[k].tunes || [] }));
-    try { await window.BDMP.place(fbUser, d, team); st.teams.race = rsel.slice(); save(); }
+    let ch = null; if (d.mode === 'pilot') { ch = await chauffe(MT.slot.map(k => MT.mine[k]), MT.evs); if (!ch) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return; } }
+    try { await window.BDMP.place(fbUser, d, team, ch); st.teams.race = rsel.slice(); save(); }
     catch (e) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return toast('Envoi impossible (réseau ?)'); }
     const other = d['f' + oppSide(d)];
     if (other) { $('#arena').remove(); MT = null; defiWatch(Object.assign({}, d, { ['f' + mySide(d)]: true })); }
@@ -625,7 +626,8 @@ async function defiWatch(d) {
   const evs = d.ev.map(evOf), A = pl.a.map(fromPlace), B = pl.b.map(fromPlace), rng = mulberry(d.seed);
   const resA = evs.map((ev, i) => { const sa = RACE.perf(A[i], ev) + (rng() - 0.5) * 2.4, sb = RACE.perf(B[i], ev) + (rng() - 0.5) * 2.4; return { ev, sa, sb, ta: RACE.timeOf(sa, ev), tb: RACE.timeOf(sb, ev) }; });
   const me = mySide(d) === 'a', mine = me ? A : B, opp = me ? B : A;
-  const res = resA.map((r, i) => { const ta = me ? r.ta : r.tb, tb = me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb) }; });
+  const chM = me ? pl.cha : pl.chb, chO = me ? pl.chb : pl.cha, pilot = d.mode === 'pilot' && chM && chO;
+  const res = resA.map((r, i) => { const ta = me ? r.ta : r.tb, tb = me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb), ch: pilot ? { me: chM[i], op: chO[i] } : null }; });
   MCTX = { kind: 'ami', d }; mSel = null; TU = null;
   MT = { evs, mine, opp, theirs: opp, locked: true, slot: [0, 1, 2, 3, 4], res: [], ready() { return true; }, run() { this.res = res; this.wins = res.filter(r => r.w === 0).length; this.winner = this.wins >= 3 ? 0 : 1; return res; } };
   mpArena('Défi entre amis', d);
@@ -643,14 +645,14 @@ function amiFinish() {
   } else rew.push('Course déjà jouée : pas de nouvelle récompense');
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
-  e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2><p class="note">${wins} épreuve${wins > 1 ? 's' : ''} sur 5 contre ${esc(oppName(d))}</p>
+  e.innerHTML = `<div class="endin">${podiumHTML(w)}<h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2><p class="note">${wins} épreuve${wins > 1 ? 's' : ''} sur 5 contre ${esc(oppName(d))}</p>
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
     <div class="acts" style="justify-content:center"><button class="btn red" id="eR">Revanche</button><button class="btn ghost" id="eQ">Retour</button></div></div>`;
   ar.appendChild(e);
   $('#eQ', e).onclick = () => { ar.remove(); MT = null; clvl = 'ami'; route('combat'); };
   $('#eR', e).onclick = async () => { const b = $('#eR', e); b.disabled = true;
     if (rsel.length !== 5) { ar.remove(); MT = null; clvl = 'ami'; route('combat'); return toast('Complète ton équipe pour la revanche'); }
-    try { const ev = shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false }); }
+    try { const ev = shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev, d.mode); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false, mode: d.mode }); }
     catch (x) { b.disabled = false; toast('Impossible de lancer la revanche (réseau ?)'); } };
 }
 function ring(pct, label, sub, col) {
@@ -712,6 +714,7 @@ function viewGarage() {
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
       <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
     </div>
@@ -730,6 +733,7 @@ function viewGarage() {
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
+  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -1132,6 +1136,7 @@ function viewCombat() {
   const legIn = rsel.some(isLegN);
   const lvlCard = k => `<button class="dif ${clvl === k ? 'on' : ''}" data-l="${k}" aria-pressed="${clvl === k}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LVINFO[k].ic}</svg></span><b>${LVL[k].nm}</b><small>${LVINFO[k].d}</small><em>${LVINFO[k].r}</em></button>`;
   $('#main').innerHTML = `<section class="view crs">
+    <div class="pmode" role="radiogroup" aria-label="Mode de course">${[['classic', '🏍️', 'Classique', 'Tu composes, tu regardes'], ['pilot', '🏁', 'Pilote', 'Départ + nitro · +25 % de gains']].map(([k, i, t, d]) => `<button data-pm="${k}" role="radio" aria-checked="${(st.pmode || 'classic') === k}"><span>${i}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king === 'q' ? 'Le défi de la Queen' : R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
     : `<div class="crhead"><img src="img/m9.webp" alt=""><div><h1>Course</h1><p class="note">5 épreuves face à un adversaire : 3 gagnées = victoire, et des cartes à retourner.</p></div></div>
     <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
@@ -1178,6 +1183,7 @@ function viewCombat() {
     const nb = $('#teambar'); if (nb && i < 0) { nb.classList.remove('bump2'); void nb.offsetWidth; nb.classList.add('bump2'); }
   });
   const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); sfx('flip'); keepY(viewCombat); };
+  M.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { st.pmode = b.dataset.pm; save(); sfx('flip'); if (st.pmode === 'pilot' && !st.pmHelp) { st.pmHelp = 1; save(); pilotHelp(); } keepY(viewCombat); });
   if (MPON() && clvl === 'ami' && !R) bindAmi(M, full && u <= B$);
   const ga = $('#goAmi'); if (ga) ga.onclick = () => { const p = $('#amiP'); if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); };
   const go = $('#go'); if (go) go.onclick = () => {
@@ -1212,6 +1218,7 @@ let MT = null, MCTX = null, mSel = null, TU = null;
 const fmtT = t => t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2).replace('.', ',') + ' s';
 const wTxt = ev => Object.keys(ev.w).map(k => `${SN[k]} ${Math.round(ev.w[k] * 100)} %`).join(' · ');
 async function startMatch(team, opp, ctx) {
+  if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot';
   MCTX = ctx; const lvl = ctx.lvl || 'run';
   const o = opp || raceOpp(team, lvl);
   MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl });
@@ -1259,6 +1266,148 @@ function drawGrid() {
   $('#gtip').textContent = mSel !== null ? `${MT.mine[mSel].c.name} : touche l'épreuve où l'envoyer.` : 'Touche un de tes pilotes en bas, puis l\'épreuve où tu veux l\'envoyer.';
   if (TU && ready && TU.step < 2) { TU.step = 2; coach({ el: '#goB', title: 'Prêt ?', text: 'Tout le monde est sur la grille. Lance la course !', wait: 1, pos: 'top' }); }
 }
+/* ---------- mode Pilote : feux de départ, nitro, réflexes de l'ordinateur ---------- */
+const AIREF = { balade: [0.05, 0.45], run: [0.25, 0.7], legende: [0.5, 0.95] };
+function pilotOf(r) {
+  if (!MCTX) return null;
+  if (MCTX.kind === 'ami') { const c = r.ch; return c ? { replay: 1, me: c.me, op: c.op, opN: 0.3 + ((c.op.n * 1000) % 7) / 40 } : null; }
+  if (!MCTX.pilot) return null;
+  const L = AIREF[MCTX.lvl] || AIREF.run, tot = L[0] + Math.random() * (L[1] - L[0]);
+  return { live: 1, I: r.a.I, M: r.a.M, aiS: tot * 0.45, aiN: tot * 0.55, opN: 0.3 + Math.random() * 0.15 };
+}
+function aiNitro() { const L = AIREF[(MCTX && MCTX.lvl) || 'run']; return (L[0] + Math.random() * (L[1] - L[0])) * 0.55; }
+function applyB(r, times, k, b, what) { if (!b) return; times[k] = Math.max(1, times[k] - b); }
+const fmtB = b => (b >= 0 ? '−' : '+') + Math.abs(b).toFixed(2).replace('.', ',') + ' s';
+function qteFlash(host, txt, cls) { const f = document.createElement('div'); f.className = 'qflash ' + (cls || ''); f.innerHTML = txt; host.appendChild(f); setTimeout(() => f.remove(), 1500); }
+/* les feux : 3 rouges, puis le vert après un délai au hasard ; on touche l'écran au vert */
+function startLights(d, pil, r, opt = {}) {
+  return new Promise(done => {
+    const host = opt.host || d.querySelector('#d3v') || d; const o = document.createElement('div'); o.className = 'lights';
+    o.innerHTML = `<div class="lamps"><i></i><i></i><i></i><i class="g"></i></div><p>${pil.replay ? 'Départ' : 'Touche l\'écran au feu vert !'}</p>`; host.appendChild(o);
+    const L = o.querySelectorAll('i'); let green = 0, fin = false, tm = [];
+    const W = 0.2 + Math.max(0, ((pil.I || 80) - 80)) * 0.002;
+    const end = (me, label, cls) => { if (fin) return; fin = true; tm.forEach(clearTimeout); document.removeEventListener('pointerdown', tap, true);
+      if (!pil.replay) qteFlash(host, `${label}<b>${fmtB(me)}</b>`, cls); setTimeout(() => o.remove(), 350); o.classList.add('out');
+      done({ me, op: pil.replay ? pil.op.s : pil.aiS }); };
+    const tap = e => { if (fin || pil.replay) return; e.preventDefault(); e.stopPropagation();
+      if (!green) { sfx('lose'); return end(-0.3, 'FAUX DÉPART', 'bad'); }
+      const rt = (performance.now() - green) / 1000;
+      if (rt < W) { sfx('rare'); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} end(0.45, 'DÉPART PARFAIT !', 'top'); }
+      else if (rt < W + 0.15) end(0.25, 'BON DÉPART', 'good'); else if (rt < 0.6) end(0.1, 'DÉPART CORRECT', ''); else end(0, 'TROP LENT', 'bad'); };
+    if (!pil.replay) document.addEventListener('pointerdown', tap, true);
+    [0, 1, 2].forEach(k => tm.push(setTimeout(() => { L[k].classList.add('on'); sfx('flip'); }, 500 + k * 550)));
+    const gAt = 500 + 3 * 550 + 900 + Math.random() * 1500;
+    tm.push(setTimeout(() => { [0, 1, 2].forEach(k => L[k].classList.remove('on')); L[3].classList.add('on'); green = performance.now(); sfx('rev');
+      if (pil.replay) end(pil.me.s, '', ''); }, gAt));
+    tm.push(setTimeout(() => end(0, 'TROP LENT', 'bad'), gAt + 1500));
+  });
+}
+/* le nitro : un curseur va et vient, on touche quand il est dans la zone verte */
+function nitroQTE(d, pil, r, opt = {}) {
+  return new Promise(done => {
+    const host = opt.host || d.querySelector('#d3v') || d;
+    if (pil.replay) { const b = pil.me.n; if (b > 0) qteFlash(host, `NITRO<b>${fmtB(b)}</b>`, 'good'); return done(b); }
+    const g = Math.min(0.3, 0.12 + Math.max(0, (pil.M || 80) - 80) * 0.004), c0 = 0.3 + Math.random() * 0.4;
+    const o = document.createElement('div'); o.className = 'nqte';
+    o.innerHTML = `<div class="nbar"><span class="no" style="left:${(c0 - g * 1.9) * 100}%;width:${g * 3.8 * 100}%"></span><span class="ng" style="left:${(c0 - g / 2) * 100}%;width:${g * 100}%"></span><i class="ncur"></i></div><button class="nbtn">NITRO</button>`;
+    host.appendChild(o); const cur = o.querySelector('.ncur'); const t0 = performance.now(); let fin = false, x = 0;
+    const loop = now => { if (fin) return; const t = (now - t0) / 1000; x = 0.5 - 0.5 * Math.cos(t * Math.PI * 1.7); cur.style.left = (x * 100) + '%'; if (t > 2.6) return end(); requestAnimationFrame(loop); };
+    const end = hit => { if (fin) return; fin = true; document.removeEventListener('pointerdown', tap, true); o.classList.add('out'); setTimeout(() => o.remove(), 300);
+      let b = 0, lab = 'NITRO RATÉ', cls = 'bad';
+      if (hit) { const dd = Math.abs(x - c0); if (dd <= g / 2) { b = 0.55; lab = 'NITRO PARFAIT !'; cls = 'top'; } else if (dd <= g * 1.9) { b = 0.28; lab = 'NITRO'; cls = 'good'; } }
+      qteFlash(host, `${lab}${b ? `<b>${fmtB(b)}</b>` : ''}`, cls); if (b && navigator.vibrate) try { navigator.vibrate(b > 0.5 ? 50 : 20); } catch (x2) {}
+      done(b); };
+    const tap = e => { e.preventDefault(); e.stopPropagation(); end(true); };
+    document.addEventListener('pointerdown', tap, true); requestAnimationFrame(loop);
+  });
+}
+/* tour de chauffe des défis en mode Pilote : 5 départs et 5 nitros, enregistrés */
+function chauffe(racers, evs) {
+  return new Promise(done => {
+    const m = document.createElement('div'); m.className = 'modal chauffe';
+    m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>🏁 Tour de chauffe</h2><p class="note">Défi en mode Pilote : pour chacune des 5 épreuves, un départ puis un nitro. Tes réflexes sont enregistrés et comptent dans la course.</p>
+      <div class="chs">${evs.map((ev, i) => `<span data-i="${i}">${i + 1}</span>`).join('')}</div><div class="chost" id="chH"></div>
+      <div class="acts"><button class="btn red" id="chGo">C'est parti</button><button class="btn ghost" id="chX">Annuler</button></div></div></div>`;
+    document.body.appendChild(m); const H = $('#chH', m), out = [];
+    $('#chX', m).onclick = () => { m.remove(); done(null); };
+    $('#chGo', m).onclick = async () => { $('#chGo', m).remove(); $('#chX', m).remove();
+      for (let i = 0; i < 5; i++) { const r = racers[i]; const dots = m.querySelectorAll('.chs span'); dots[i].classList.add('cur');
+        H.innerHTML = `<div class="chc"><img src="img/s/${pad(r.n)}.webp" alt=""><b>${esc(evs[i].nm)}</b><small>${esc(r.c.name)}</small></div>`;
+        const pil = { live: 1, I: r.I, M: r.M, aiS: 0 };
+        const a = await startLights(null, pil, null, { host: H }); await pause(700);
+        const n = await nitroQTE(null, pil, null, { host: H }); await pause(600);
+        out.push({ s: Math.round(a.me * 100) / 100, n: Math.round(n * 100) / 100 }); dots[i].classList.remove('cur'); dots[i].classList.add('ok'); }
+      m.remove(); done(out); };
+  });
+}
+function pilotHelp() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:480px"><div class="info"><h2>🏁 Mode Pilote</h2>
+    <ol class="phelp"><li><b>Départ</b> : trois feux rouges, puis le vert. Touche l'écran dès qu'il s'allume. Départ parfait : −0,45 s. Trop tôt : faux départ, +0,30 s.</li>
+    <li><b>Nitro</b> : en pleine course, un curseur va et vient. Touche quand il est dans la zone verte : −0,55 s.</li>
+    <li>L'<b>Instinct</b> de ton pilote élargit la fenêtre du départ parfait, sa <b>Maîtrise</b> élargit la zone verte.</li>
+    <li>L'ordinateur a aussi ses réflexes. En échange, tes gains sont augmentés de 25 %.</li></ol>
+    <div class="acts"><button class="btn" id="cls">Compris</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
+/* le podium de fin de course */
+function podiumHTML(w) {
+  if (!MT || !MT.res || !MT.res.length) return '';
+  const wonR = MT.res.filter(r => r.w === 0).sort((a, b) => b.gap - a.gap), mvp = (wonR[0] || MT.res.slice().sort((a, b) => a.gap - b.gap)[0]).a;
+  return `<div class="podium ${w === 0 ? 'win' : 'lose'}">${w === 0 ? '<div class="confe" aria-hidden="true">' + Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.15}s;--c:${['#ff4f6a', '#ffd23e', '#3dc4ff', '#7dff5a', '#fff', '#b48cff'][i % 6]}"></i>`).join('') + '</div>' : ''}
+    <div class="pstep"><img src="${img(mvp.n, 1)}" alt="${esc(mvp.c.name)}"><small>${w === 0 ? 'Pilote du match' : 'Meilleur pilote'}</small><b>${esc(mvp.c.name)}</b></div>
+    <div class="pblk"><span>1</span></div>
+    <div class="precap">${MT.res.map((r, i) => `<span class="${r.w === 0 ? 'ok' : 'ko'}" title="${esc(r.ev.nm)}">${i + 1}<b>${r.w === 0 ? '✓' : '✗'}</b><small>${r.gap.toFixed(2).replace('.', ',')}</small></span>`).join('')}</div>
+    ${w === 0 ? '<div class="stamp">VICTOIRE</div>' : ''}</div>`;
+}
+/* son moteur : fabriqué par l'appli selon la marque, le moteur et le type de chaque moto */
+const ENGD = '0:V2:cu,1:V2:cu,2:V2:cu,3:V2:to,4:V2:ro,5:V2:cu,6:V2:cu,7:V2:to,8:V2:cu,9:V2:cu,10:V2:to,11:V2:vi,12:V2:cu,13:V2:to,14:V2:to,15:V2:cu,16:V2:sc,17:V2:cu,18:V2:sc,19:V2:to,20:V2:dr,21:V2:cu,22:V2:cu,23:V2:cu,24:V2:cu,25:V2:cu,26:V2:cu,27:V2:to,28:V2:to,29:V2:to,30:V2:to,31:V2:to,32:V2:tr,33:V2:cu,34:V2:cu,35:V2:dr,36:V2:cu,37:V2:cu,38:V2:cu,39:V2:cu,40:V2:vi,41:S1:ro,42:V2:ro,43:V2:ro,44:S1:cr,45:V2:ro,46:V2:cu,47:V2:sp,48:V2:ro,49:V2:tr,50:V2:ro,51:V2:sp,52:V2:ro,53:V2:co,54:T4:co,55:V2:cu,56:V2:co,57:V2:to,58:V2:cu,59:V2:ro,60:V2:ro,61:L2:sc,62:L2:ro,63:L2:sp,64:V4:tr,65:L2:dr,66:L2:tr,67:L2:sm,68:L2:sc,69:V4:ro,70:L2:cu,71:L2:vi,72:L2:vi,73:L2:vi,74:L2:vi,75:L2:sp,76:L2:vi,77:L2:tr,78:L2:sc,79:V4:co,80:V4:co,81:S1:vi,82:S1:vi,83:S1:cu,84:S1:ro,85:S1:sc,86:S1:tr,87:P2:ro,88:P2:ro,89:P2:cu,90:P2:cu,91:P2:sc,92:S1:ro,93:S1:tr,94:S1:cr,95:S1:ro,96:S1:cu,97:E:el,98:P2:vi,99:S1:vi,100:P2:vi,101:P2:ro,102:P2:vi,103:S1:tr,104:I4:sp,105:P2:tr,106:P2:cu,107:I4:ro,108:P2:sp,109:P2:cu,110:V2:to,111:T3t:vi,112:I4:vi,113:P2:tr,114:C4:ro,115:V2:cu,116:I4:to,117:S1:cr,118:I4:to,119:I4:sp,120:C4:co,121:S1:tr,122:B2:tr,123:B2:cu,124:P2:ro,125:B2:cu,126:I6:to,127:I4:ro,128:S1:ro,129:B2:ro,130:B2:tr,131:B2:vi,132:I4:vi,133:B2:vi,134:B2:cr,135:B2:to,136:B2:vi,137:E:sk,138:B2:vi,139:B2:sp,140:I4:co,141:S1:tr,142:S1:tr,143:T1:cr,144:I4:ro,145:P2:ro,146:V2:cu,147:P2:tr,148:V4:to,149:T3:sp,150:P2:sk,151:S1:cr,152:S1:vi,153:V4:dr,154:V2:cu,155:S1:vi,156:T2:vi,157:T3:to,158:I4:to,159:X4:ro,160:X4:co,161:P2:vi,162:S1:ro,163:S1:sc,164:T3:ro,165:T3:ro,166:P2:cu,167:P2:cu,168:T3:tr,169:P2:cu,170:P2:vi,171:T3:sp,172:P2:ro,173:T3:tr,174:P2:sc,175:T3:vi,176:T3:tr,177:P2:ro,178:T3:sp,179:P2:sc,180:T3:dr,181:S1:ro,182:S1:mm,183:P2:cu,184:V2:cu,185:P2:tr,186:P2:ro,187:V4:cu,188:T3:sp,189:V2:cu,190:V2:to,191:V2:cu,192:S1:tr,193:I4:dr,194:S1:sk,195:I4:sp,196:P2:to,197:S1:mm,198:P2:ro,199:P2:tr,200:V4:co,201:I4:sp,202:V2:cu';
+const ENG = {}; ENGD.split(',').forEach(x => { const [n, f, t] = x.split(':'); ENG[n] = { f, t }; });
+const EFAM = { // cylindres, temps, irrégularité, timbre
+  V2: { cyl: 2, irr: 0.75, wave: 'sawtooth', lp: 0.9 }, L2: { cyl: 2, irr: 0.45, wave: 'sawtooth', lp: 1.2 }, V4: { cyl: 4, irr: 0.35, wave: 'sawtooth', lp: 1.3 },
+  P2: { cyl: 2, irr: 0.15, wave: 'sawtooth', lp: 1.1 }, B2: { cyl: 2, irr: 0.25, wave: 'triangle', lp: 0.9 }, S1: { cyl: 1, irr: 0.2, wave: 'square', lp: 0.8 },
+  T3: { cyl: 3, irr: 0.2, wave: 'sawtooth', lp: 1.5 }, I4: { cyl: 4, irr: 0.05, wave: 'sawtooth', lp: 1.9 }, X4: { cyl: 4, irr: 0.5, wave: 'sawtooth', lp: 1.6 },
+  C4: { cyl: 4, irr: 0.05, wave: 'sawtooth', lp: 1.9, whine: 1 }, I6: { cyl: 6, irr: 0.02, wave: 'triangle', lp: 1.4 },
+  T1: { cyl: 1, st2: 1, irr: 0.1, wave: 'square', lp: 1.8, noise: 0.5 }, T2: { cyl: 2, st2: 1, irr: 0.1, wave: 'square', lp: 1.8, noise: 0.45 }, T3t: { cyl: 3, st2: 1, irr: 0.1, wave: 'square', lp: 2, noise: 0.4 }, T4: { cyl: 4, st2: 1, irr: 0.05, wave: 'square', lp: 2.2, noise: 0.4 },
+  E: { elec: 1 } };
+const ETYPE = { // ralenti, régime max (tr/min), filtre, volume
+  cu: [900, 5200, 700, 1], to: [900, 6000, 1000, 0.9], ro: [1200, 9500, 1700, 1], sp: [1500, 13000, 2600, 1], co: [1800, 15000, 3400, 1.1], tr: [1100, 8500, 1400, 0.95],
+  cr: [1500, 11000, 2200, 1], sc: [1100, 8000, 1500, 1], sm: [1400, 10500, 2300, 1], vi: [850, 6000, 900, 0.85], dr: [1000, 9000, 1200, 1.15], sk: [1500, 8000, 1500, 0.6], mm: [1800, 9500, 2200, 0.6], el: [0, 12000, 3000, 0.6] };
+let ENGV = null;
+function engVoice(n, vol) {
+  const a = AC, e = ENG[n] || { f: 'P2', t: 'ro' }, F = EFAM[e.f] || EFAM.P2, T = ETYPE[e.t] || ETYPE.ro;
+  const out = a.createGain(); out.gain.value = 0; out.connect(MG);
+  const v = { e, F, T, out, vol: vol * T[3], nodes: [] };
+  if (F.elec) { const o = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(); o.type = 'sine'; o2.type = 'triangle'; g2.gain.value = 0.3; o.connect(out); o2.connect(g2).connect(out); o.start(); o2.start(); v.osc = o; v.osc2 = o2; v.nodes.push(o, o2); return v; }
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5; lp.connect(out);
+  const am = a.createGain(); am.gain.value = 1; am.connect(lp);
+  const o = a.createOscillator(); o.type = F.wave; o.connect(am); o.start();
+  const sub = a.createOscillator(), sg = a.createGain(); sub.type = 'sine'; sg.gain.value = 0.6; sub.connect(sg).connect(lp); sub.start();
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.type = 'square'; lg.gain.value = F.irr * 0.8; lfo.connect(lg).connect(am.gain); lfo.start();
+  v.osc = o; v.sub = sub; v.lfo = lfo; v.lp = lp; v.nodes.push(o, sub, lfo);
+  if (NB) { const ns = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain(); ns.buffer = NB; ns.loop = true; bp.type = 'bandpass'; bp.Q.value = 0.8; ng.gain.value = (F.noise || 0.12) * 0.5; ns.connect(bp).connect(ng).connect(out); ns.start(); v.nb = bp; v.nodes.push(ns); }
+  if (F.whine) { const w = a.createOscillator(), wg = a.createGain(); w.type = 'sine'; wg.gain.value = 0.08; w.connect(wg).connect(out); w.start(); v.whine = w; v.nodes.push(w); }
+  return v;
+}
+function engSet(v, x, gas) { // x : 0 (ralenti) à 1 (régime max)
+  const a = AC, t = a.currentTime, T = v.T, F = v.F, rpm = T[0] + (T[1] - T[0]) * x;
+  if (F.elec) { v.osc.frequency.setTargetAtTime(120 + rpm / 14, t, 0.05); v.osc2.frequency.setTargetAtTime(240 + rpm / 7, t, 0.05); v.out.gain.setTargetAtTime(v.vol * 0.12 * (0.25 + x), t, 0.08); return; }
+  const fire = rpm / 60 * F.cyl / (F.st2 ? 1 : 2);
+  v.osc.frequency.setTargetAtTime(fire, t, 0.03); v.sub.frequency.setTargetAtTime(fire / 2, t, 0.03); v.lfo.frequency.setTargetAtTime(rpm / 120, t, 0.03);
+  v.lp.frequency.setTargetAtTime(T[2] * F.lp * (0.6 + x * 1.2 + gas * 0.4), t, 0.05);
+  if (v.nb) v.nb.frequency.setTargetAtTime(400 + rpm / 4, t, 0.05);
+  if (v.whine) v.whine.frequency.setTargetAtTime(fire * 6, t, 0.05);
+  v.out.gain.setTargetAtTime(v.vol * 0.16 * (0.45 + 0.55 * gas) * (0.6 + 0.4 * x), t, 0.06);
+}
+engineStart = r => { engineStop(); if (!sndOn() || !ac()) return; try { if (!NB) { NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = NB.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; } ENGV = { a: engVoice(r.a.n, 1), b: engVoice(r.b.n, 0.35), t0: AC.currentTime, ua: 0, ub: 0 }; engSet(ENGV.a, 0.05, 0.3); engSet(ENGV.b, 0.05, 0.3); } catch (e) { ENGV = null; } };
+engineTick = (ua, ub) => { if (!ENGV) return; try {
+  for (const [k, u] of [['a', ua], ['b', ub]]) { const v = ENGV[k], pu = ENGV['u' + k]; ENGV['u' + k] = u;
+    if (u <= 0) { engSet(v, 0.06 + Math.max(0, Math.sin(AC.currentTime * 3)) * 0.12, 0.35); continue; } // ralenti, petits coups de gaz
+    if (u >= 1) { engSet(v, 0.05, 0.15); continue; }
+    const g = u * 5.2, x = 0.3 + 0.68 * (g - Math.floor(g)); engSet(v, Math.min(1, x), 1); } } catch (e) {} };
+engineStop = () => { if (!ENGV) return; const V = ENGV; ENGV = null; try { const t = AC.currentTime; for (const v of [V.a, V.b]) { v.out.gain.setTargetAtTime(0, t, 0.15); setTimeout(() => { v.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); v.out.disconnect(); }, 900); } } catch (e) {} };
+/* qualité graphique */
+window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
 async function runMatch() {
   if (!MT || !MT.ready() || MT.res.length) return;
   coachOff(); mSel = null;
@@ -1269,6 +1418,7 @@ async function runMatch() {
     const li = $(`.row[data-r="${i}"]`); if (li) { li.classList.add(r.w === 0 ? 'won' : 'lost'); li.querySelector('.verdict').textContent = `${r.w === 0 ? 'Gagné' : 'Perdu'} de ${r.gap.toFixed(2).replace('.', ',')} s`; }
     if (r.w === 0) { track('manche'); if (r.gap >= 1) track('big'); }
   }
+  MT.wins = res.filter(r => r.w === 0).length; MT.winner = MT.wins >= 3 ? 0 : 1;
   matchFinish();
 }
 function duel(r, i, sc) {
@@ -1303,14 +1453,25 @@ function duelEnd(d, r, i, sc, cleanup) {
 }
 const miniPlace = (d, f) => { const path = d.querySelector('.tr-fg'); if (!path) return; const L = path.getTotalLength(); d.querySelectorAll('.dot').forEach((el, k) => { const p = path.getPointAtLength(L * f[k]); el.style.left = (p.x / 200 * 100) + '%'; el.style.top = (p.y / 80 * 100) + '%'; }); };
 async function duel3d(r, i, sc) {
-  const d = duelShell(r, i, sc, true); sfx('rev');
+  const d = duelShell(r, i, sc, true); sfx('rev'); engineStart(r);
   const view = d.querySelector('#d3v'); const R = new R3D.Race3D(view);
   view.insertBefore(R.r.domElement, view.firstChild);
   R.build(r.ev, `img/s/${pad(r.a.n)}.webp`, `img/s/${pad(r.b.n)}.webp`);
-  const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 4300 / spd();
-  const dur = times.map(t => base * Math.min(1.28, t / fast)); const tEls = d.querySelectorAll('.dt');
+  const pil = pilotOf(r), times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = pil ? 5600 : 4300 / spd();
+  const durOf = k => base * Math.max(0.75, Math.min(1.32, times[k] / fast));
+  const tEls = d.querySelectorAll('.dt');
   miniPlace(d, [0, 0]);
-  await R.run(dur[0], dur[1], (t, ua, ub) => { for (let k = 0; k < 2; k++) { const f = Math.max(0, Math.min(1, t / dur[k])); tEls[k].textContent = fmtT(times[k] * f); } miniPlace(d, [ua, ub]); });
+  let gate = null, nitroDone = false, oppN = false;
+  if (pil) gate = startLights(d, pil, r).then(res => { applyB(r, times, 0, res.me, 'start'); applyB(r, times, 1, res.op, 'start'); R.retime(0, durOf(0)); R.retime(1, durOf(1)); });
+  const photo = Math.abs(r.ta - r.tb) < 0.2;
+  await R.run(durOf(0), durOf(1), (t, ua, ub, P) => {
+    for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k] * P[k]); miniPlace(d, [ua, ub]); engineTick(ua, ub, R.spd || 0);
+    if (pil && !nitroDone && P[0] > 0.28) { nitroDone = true; nitroQTE(d, pil, r).then(b => { if (R.P[0] >= 0.97) b = 0; applyB(r, times, 0, b, 'nitro'); if (b > 0) { R.boost(0); sfx('rev'); } R.retime(0, durOf(0)); }); }
+    if (pil && !oppN && P[1] > pil.opN) { oppN = true; const b = pil.op ? pil.op.n : aiNitro(); applyB(r, times, 1, b, 'nitro'); if (b > 0) R.boost(1); R.retime(1, durOf(1)); }
+    if (R.slow && !d.querySelector('.photo')) { const p = document.createElement('div'); p.className = 'photo'; p.textContent = 'PHOTO FINISH'; view.appendChild(p); }
+  }, { gate, photo });
+  engineStop();
+  r.ta = times[0]; r.tb = times[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
   for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]);
   await duelEnd(d, r, i, sc, () => R.destroy());
 }
@@ -1318,6 +1479,10 @@ async function duel2d(r, i, sc) {
   const old = $('#arena .duel'); if (old) old.remove();
   const d = duelShell(r, i, sc, false); sfx('rev');
   await pause(650);
+  const pil = pilotOf(r);
+  if (pil) { const tt = [r.ta, r.tb]; const st0 = await startLights(d, pil, r); applyB(r, tt, 0, st0.me, 'start'); applyB(r, tt, 1, st0.op, 'start');
+    const nb = await nitroQTE(d, pil, r); applyB(r, tt, 0, nb, 'nitro'); applyB(r, tt, 1, pil.op ? pil.op.n : aiNitro(), 'nitro');
+    r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb); }
   const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 2300 / spd();
   const dur = times.map(t => base * Math.min(1.3, t / fast)); const tEls = d.querySelectorAll('.dt'); const start = performance.now();
   await new Promise(res => { const step = now => { let fin = 0; const f = [0, 0];
@@ -1331,6 +1496,7 @@ function rewardPool(lvl) {
 }
 function matchFinish() {
   if (MCTX && MCTX.kind === 'ami') return amiFinish();
+  const P0 = st.points, X0 = st.xp || 0;
   const w = MT.winner, wins = MT.wins; const ar = $('#arena'); if (!ar) return;
   const rew = []; let starsTxt = ''; const stars = w === 0 ? wins - 2 : 0; let picks = stars;
   if (MCTX.kind !== 'tuto') track('fight');
@@ -1361,12 +1527,13 @@ function matchFinish() {
       if (st.streak >= 3) { const b = Math.min(50, 10 * (st.streak - 2)); st.points += b; rew.push(`Série de ${st.streak} victoires : +${b} points`); }
     } else st.streak = 0;
   }
+  if (MCTX.pilot && MCTX.kind !== 'tuto') { const dp = Math.round((st.points - P0) * 0.25), dx = Math.round((st.xp - X0) * 0.25); if (dp > 0) st.points += dp; if (dx > 0) addXp(dx); if (dp || dx) rew.push(`🏁 Bonus Pilote : +${dp} points · +${dx} XP`); }
   if (w === 0) starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
   const lvlP = MCTX.kind === 'route' ? (MCTX.lvl || 'run') : MCTX.kind === 'tuto' ? 'balade' : (MCTX.lvl || 'run');
   const cards = picks ? rewardPool(lvlP) : [];
-  e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
+  e.innerHTML = `<div class="endin">${podiumHTML(w)}<h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
     ${picks ? `<p class="pickt" id="pickt">Retourne ${picks} carte${picks > 1 ? 's' : ''} : elle${picks > 1 ? 's' : ''} rejoin${picks > 1 ? 'nent' : 't'} ta collection</p>
     <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
