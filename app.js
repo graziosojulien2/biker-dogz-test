@@ -202,6 +202,7 @@ const FOIL = (() => {
 })();
 const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
+  if ((v || view) !== 'garage') g3dKill();
   const ORD = ['garage', 'boosters', 'combat', 'collection', 'route'], from = ORD.indexOf(view), to = ORD.indexOf(v || view); document.body.dataset.dir = from >= 0 && to >= 0 && to !== from ? (to > from ? 'r' : 'l') : '';
   document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
   if (v) view = v;
@@ -774,6 +775,13 @@ function ring(pct, label, sub, col) {
   const ticks = Array.from({ length: 24 }, (_, i) => { const t = i / 24 * Math.PI * 2; return `<line x1="${44 + Math.cos(t) * 40}" y1="${44 + Math.sin(t) * 40}" x2="${44 + Math.cos(t) * (i % 6 ? 38 : 36)}" y2="${44 + Math.sin(t) * (i % 6 ? 38 : 36)}"/>`; }).join('');
   return `<div class="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="tk">${ticks}</g><circle cx="44" cy="44" r="${r}" class="gtr"/><circle cx="44" cy="44" r="${r}" class="gfl" style="stroke:${col || 'url(#gGold)'};stroke-dasharray:${c};--off:${c * (1 - v / 100)};stroke-dashoffset:${c}"/></svg><b>${label}</b><span>${sub}</span></div>`;
 }
+let G3 = null;
+function G3OK() { if (!window.G3D || !window.THREE) return false; if (G3OK.v === undefined) { try { const c = document.createElement('canvas'); G3OK.v = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (x) { G3OK.v = false; } } return G3OK.v; }
+function g3dKill() { if (G3) { try { G3.destroy(); } catch (x) {} G3 = null; } }
+function g3dMake(el, riders, posters, lv, hr) {
+  try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, sprite: n => 'img/s/' + pad(n) + '.webp', onPick: n => { sfx('tap'); cardModal(n); } }); }
+  catch (x) { G3 = null; el.remove(); }
+}
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
   const pct = Math.round(have / TOTAL * 100);
@@ -787,6 +795,10 @@ function viewGarage() {
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
   const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : star === 0 ? 'Clans 1 à 5' : star === QUEEN ? 'Clans 6 à 10' : sc ? sc.race : '';
+  g3dKill();
+  const g3h = new Date().getHours(), g3m = g3h >= 7 && g3h < 17 ? ['☀️', 'Jour'] : (g3h >= 17 && g3h < 20) || (g3h >= 6 && g3h < 7) ? ['🌇', 'Crépuscule'] : ['🌙', 'Nuit'];
+  const g3r = ids.filter(n => !isHom(n) && n <= 200).slice(0, 3), g3ok = G3OK() && g3r.length;
+  const g3nx = lv < 5 ? 'Niv. 5 : 2e présentoir' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : 3e présentoir' : lv < 20 ? 'Niv. 20 : trophées' : 'Garage complet';
   $('#main').innerHTML = `<section class="view gar">
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
@@ -794,6 +806,7 @@ function viewGarage() {
       <div class="pinfo" id="myProf" role="button" tabindex="0"><small>${esc(myTitle())} ✎</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
+    ${g3ok ? `<div class="g3d" id="g3d"><div class="g3cap"><b>${g3m[0]} Ton garage · ${g3m[1]}</b><span>${esc(g3nx)} · touche un pilote</span></div></div>` : ''}
     ${newsHTML(p)}
     ${seaHTML()}
     <div class="ggrid"><div>
@@ -833,6 +846,7 @@ function viewGarage() {
     </div>
     </div>
   </section>`;
+  if (g3ok) g3dMake($('#g3d'), g3r, ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
   const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
