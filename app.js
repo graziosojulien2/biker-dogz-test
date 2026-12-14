@@ -179,6 +179,24 @@ const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
   pack: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 7h14"/></svg>' };
 
 let view = 'garage';
+/* effet holographique : suit l'inclinaison du téléphone (ou la souris sur ordinateur) */
+const FOIL_R = new Set(['Ultra Rare', 'Légendaire', 'Ultime', 'Trophée']);
+const isFoil = n => isHom(n) || FOIL_R.has(cardOf(n).rar);
+const foilHTML = n => isFoil(n) ? `<i class="foil ${isHom(n) || cardOf(n).rar !== 'Ultra Rare' ? 'sp' : ''}"></i>` : '';
+const FOIL = (() => {
+  const de = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, last = 0, src = 0, asked = false;
+  const set = (x, y, s) => { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); last = performance.now(); src = s; };
+  addEventListener('deviceorientation', e => { if (e.gamma == null) return; set(e.gamma / 28, (e.beta - 50) / 28, 2); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && src !== 2) set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1, 1); }, { passive: true });
+  const loop = now => {
+    if (now - last > 2500) { tx = Math.sin(now / 1900) * 0.55; ty = Math.cos(now / 2600) * 0.4; } // léger mouvement quand rien ne bouge
+    const nx = gx + (tx - gx) * 0.12, ny = gy + (ty - gy) * 0.12;
+    if (Math.abs(nx - gx) + Math.abs(ny - gy) > 0.002) { gx = nx; gy = ny; de.style.setProperty('--tx', gx.toFixed(3)); de.style.setProperty('--ty', gy.toFixed(3)); }
+    requestAnimationFrame(loop);
+  };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
+  return { ask() { if (asked) return; asked = true; try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) {} } };
+})();
 const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
   document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
@@ -438,7 +456,7 @@ function viewGarage() {
     <div class="ggrid"><div>
     ${sc ? `<div class="show">
       <div class="lamp" aria-hidden="true"></div>
-      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}"><i class="holo"></i><i class="glint"></i></div></div>
+      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + numL(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
@@ -747,7 +765,7 @@ function viewCollection() {
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
     <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
-      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
+      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? foilHTML(n) : ''}
         ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('')}</div>`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
@@ -780,7 +798,7 @@ function cardModal(n, tab) {
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
-  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}"><img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
+  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
@@ -798,6 +816,7 @@ function cardModal(n, tab) {
       ${!o && price && st.points < price ? `<p class="note">Il te manque ${price - st.points} points.</p>` : ''}
     </div></div>`;
   document.body.appendChild(m);
+  if (o && isFoil(n)) FOIL.ask();
   const side = view === 'collection' && WIDE();
   if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
   const close = () => { m.remove(); if (!document.querySelector('.modal.side')) document.body.classList.remove('sideon'); if (view === 'collection') viewCollection(); };
@@ -1242,18 +1261,41 @@ const rKey = (cl, s) => cl + '-' + s;
 function routeStars() { let n = 0; for (const k in (st.route || {})) n += st.route[k]; return n; }
 function viewRoute() {
   st.route = st.route || {};
-  const allBoss = [1, 2, 3, 4, 5].every(cl => st.route[rKey(cl, 5)]), allBoss2 = [6, 7, 8, 9, 10].every(cl => st.route[rKey(cl, 5)]);
-  $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Route des Clans</h1>
-    <p class="note">Chaque route oppose ton équipe à un clan, étape par étape, jusqu'à sa Légendaire. Chaque étape est une course en 5 épreuves face à une équipe du clan. Étoiles : 3, 4 ou 5 épreuves gagnées.</p>
-    <div class="routes">${CLS.map(cl => { const S = routeStages(cl); const stars = S.reduce((a, _, i) => a + (st.route[rKey(cl, i)] || 0), 0);
-      return `<article class="rt" style="--cc:${CLANS[cl].c}"><header><img src="img/m${cl}.webp" alt=""><div><b>${esc(CLANS[cl].nm)}</b><span class="note">${esc(CLANS[cl].moto)} · ${stars} / 18 ★</span></div></header>
-      <ol class="path">${S.map((sg, i) => { const done = st.route[rKey(cl, i)] || 0; const open = i === 0 || st.route[rKey(cl, i - 1)];
-        return `<li><button class="node ${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''}" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : i + 1}</button><small>${done ? '★'.repeat(done) + '☆'.repeat(3 - done) : open ? LVL[sg.lvl].nm : ''}</small></li>`; }).join('')}</ol></article>`; }).join('')}
-      <article class="rt king" style="--cc:var(--gold2)"><header><img src="img/m0.webp" alt=""><div><b>Le défi du King</b><span class="note">${allBoss ? 'The King t\'attend, entouré des meilleurs Ultra Rares des clans 1 à 5.' : 'Bats les boss des clans 1 à 5 pour le débloquer.'}</span></div></header>
-      <ol class="path"><li><button class="node boss ${st.route.king ? 'done' : allBoss ? 'open' : 'lock'}" data-k="1" ${allBoss ? '' : 'disabled'}><img src="${img(0)}" alt=""></button><small>${st.route.king ? '★'.repeat(st.route.king) + '☆'.repeat(3 - st.route.king) : ''}</small></li></ol></article>
-      <article class="rt king" style="--cc:#e9e4ff"><header><img src="img/mq.webp" alt=""><div><b>Le défi de la Queen</b><span class="note">${allBoss2 ? 'The Queen t\'attend, entourée des meilleurs Ultra Rares des clans 6 à 10.' : 'Bats les boss des clans 6 à 10 pour la débloquer.'}</span></div></header>
-      <ol class="path"><li><button class="node boss ${st.route.queen ? 'done' : allBoss2 ? 'open' : 'lock'}" data-q="1" ${allBoss2 ? '' : 'disabled'}><img src="${img(QUEEN)}" alt=""></button><small>${st.route.queen ? '★'.repeat(st.route.queen) + '☆'.repeat(3 - st.route.queen) : ''}</small></li></ol></article>
-    </div></section>`;
+  const R = st.route, bossOk = cl => !!R[rKey(cl, 5)];
+  const groups = [{ cls: [1, 2, 3, 4, 5], key: 'king', n: 0, nm: 'The King', m: 'm0', lab: 'Clans 001 à 005', d: 'k' }, { cls: [6, 7, 8, 9, 10], key: 'queen', n: QUEEN, nm: 'The Queen', m: 'mq', lab: 'Clans 006 à 010', d: 'q' }];
+  const tot = CLS.reduce((a, cl) => a + routeStages(cl).reduce((b, _, i) => b + (R[rKey(cl, i)] || 0), 0), 0) + (R.king || 0) + (R.queen || 0);
+  const MAX = CLS.length * 18 + 6, routesDone = CLS.filter(bossOk).length;
+  const starTxt = d => '★'.repeat(d) + '☆'.repeat(3 - d);
+  const clanCard = cl => {
+    const S = routeStages(cl), stars = S.reduce((a, _, i) => a + (R[rKey(cl, i)] || 0), 0);
+    const nxt = S.findIndex((_, i) => !R[rKey(cl, i)]), allDone = nxt < 0, perfect = stars === 18;
+    const redo = allDone && !perfect ? S.findIndex((_, i) => (R[rKey(cl, i)] || 0) < 3) : -1;
+    const go = allDone ? redo : nxt;
+    return `<article class="rcl ${allDone ? 'fini' : ''}" style="--cc:${CLANS[cl].c}">
+      <header><span class="rmed" style="--p:${stars / 18 * 100}%"><img src="img/m${cl}.webp" alt=""></span>
+        <div><small>Clan ${String(cl).padStart(3, '0')}</small><b>${esc(CLANS[cl].nm)}</b><span>${esc(CLANS[cl].moto)}</span></div>
+        <em><b>${stars}</b>/18 ★</em></header>
+      <ol class="road">${S.map((sg, i) => { const done = R[rKey(cl, i)] || 0, open = i === 0 || R[rKey(cl, i - 1)];
+        return `<li class="${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''} ${i === nxt ? 'next' : ''}"><button class="rnode" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}${sg.boss ? ', boss' : ''}${done ? ', ' + done + ' étoiles' : open ? '' : ', verrouillée'}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : `<b>${i + 1}</b>`}${!open ? '<i class="lk">🔒</i>' : ''}</button><small>${done ? starTxt(done) : open ? LVL[sg.lvl].nm : sg.boss ? 'Boss' : ''}</small></li>`; }).join('')}</ol>
+      <footer>${go >= 0 ? `<span>${allDone ? 'Route terminée · il manque des étoiles' : `Prochaine : <b>étape ${go + 1}${S[go].boss ? ' · Boss' : ''}</b> · ${LVL[S[go].lvl].nm}`}</span><button class="btn ${allDone ? 'ghost' : ''} sm" data-r="${cl}" data-s="${go}">${allDone ? 'Rejouer' : 'Continuer ▸'}</button>` : '<span class="ok">✔ Route parfaite · 18 étoiles</span>'}</footer>
+    </article>`;
+  };
+  const bossCard = g => {
+    const beaten = g.cls.filter(bossOk).length, open = beaten === g.cls.length, done = R[g.key] || 0;
+    return `<article class="rboss ${open ? 'open' : 'lock'} ${done ? 'done' : ''}">
+      <div class="rbc"><img src="${img(g.n, 1)}" alt="${g.nm}">${open ? '<i class="foil sp"></i>' : '<i class="lk">🔒</i>'}</div>
+      <div class="rbi"><small>Défi final · ${g.lab}</small><h3>${g.nm}</h3>
+        <p>${done ? `Défi relevé ! ${starTxt(done)}` : open ? `${g.nm} t'attend, entouré${g.key === 'queen' ? 'e' : ''} des meilleurs Ultra Rares des ${g.lab.toLowerCase()}.` : `Bats les 5 boss pour ${g.key === 'queen' ? 'la' : 'le'} débloquer.`}</p>
+        <div class="pips">${g.cls.map(cl => `<span class="${bossOk(cl) ? 'on' : ''}" style="--cc:${CLANS[cl].c}" title="${esc(CLANS[cl].nm)}"><img src="img/m${cl}.webp" alt=""></span>`).join('')}<b>${beaten}/5 boss</b></div>
+        ${open ? `<button class="btn ${done ? 'ghost' : 'red'}" data-${g.d}="1">${done ? 'Rejouer' : `Affronter ${g.nm}`}</button>` : ''}</div>
+    </article>`;
+  };
+  $('#main').innerHTML = `<section class="view rte">
+    <div class="rhero"><span class="rring" style="--p:${tot / MAX * 100}%"><img src="img/m0.webp" alt=""></span>
+      <div><h1>Route des Clans</h1><p class="note">Une route par clan, 6 courses de plus en plus dures jusqu'à sa Légendaire. Gagne 3, 4 ou 5 épreuves pour 1, 2 ou 3 étoiles.</p>
+      <div class="rstats"><span><b>${tot}</b>/${MAX} ★</span><span><b>${routesDone}</b>/10 routes</span><span><b>${(R.king ? 1 : 0) + (R.queen ? 1 : 0)}</b>/2 Ultimes</span></div></div></div>
+    ${groups.map(g => `<h2 class="sh rsh">${g.lab} <small>· vers ${g.nm}</small></h2><div class="rgrid">${g.cls.map(clanCard).join('')}</div>${bossCard(g)}`).join('')}
+  </section>`;
   $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => stageModal(+b.dataset.r, +b.dataset.s));
   const k = $('#main').querySelector('[data-k]'); if (k) k.onclick = () => stageModal(0, 0, true);
   const q = $('#main').querySelector('[data-q]'); if (q) q.onclick = () => stageModal(0, 0, 'q');
