@@ -179,7 +179,9 @@ const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
   pack: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 7h14"/></svg>' };
 
 let view = 'garage';
+const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
+  document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
   if (v) view = v;
   for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
   if (view !== 'combat' && view !== 'route') pendingRoute = null;
@@ -796,7 +798,9 @@ function cardModal(n, tab) {
       ${!o && price && st.points < price ? `<p class="note">Il te manque ${price - st.points} points.</p>` : ''}
     </div></div>`;
   document.body.appendChild(m);
-  const close = () => { m.remove(); if (view === 'collection') viewCollection(); };
+  const side = view === 'collection' && WIDE();
+  if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
+  const close = () => { m.remove(); if (!document.querySelector('.modal.side')) document.body.classList.remove('sideon'); if (view === 'collection') viewCollection(); };
   m.addEventListener('click', e => { if (e.target === m) close(); });
   $('#cls', m).onclick = close; $('#zm', m).onclick = () => $('#zm', m).classList.toggle('back');
   if (o && isP) { bindUpgrade(m, n); m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); m.querySelectorAll('.tabp').forEach(p => p.hidden = p.dataset.p !== b.dataset.tab); $('#dust', m) && ($('#dust', m).hidden = b.dataset.tab === 'evo'); }); if (tab === 'evo' && $('#dust', m)) $('#dust', m).hidden = true; }

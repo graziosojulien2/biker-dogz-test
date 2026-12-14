@@ -504,6 +504,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .bbuy .bbrow .minipk{flex:none}
 .bbuy .bbrow b{color:var(--gold2);font-size:18px}
 .bbuy .btn{width:100%}
+
+/* grand écran presque carré : Galaxy Fold ouvert, tablettes */
+@media(min-width:700px){.ggrid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center}.bgrid{grid-template-columns:1fr 1fr}.atel{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px) and (min-aspect-ratio:4/5){
+  .crs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:22px;grid-auto-flow:row dense;align-items:start}
+  .crs>*{grid-column:1}
+  .crs>.pooltools{grid-column:2;grid-row:1}
+  .crs>#pool{grid-column:2;grid-row:2/span 40;position:sticky;top:64px;max-height:calc(100dvh - 64px - 96px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding-right:4px}
+  .crs>.phint{display:none}
+  .crs>#pool .grid.pgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .modal.side{left:auto;width:min(440px,46vw);top:0;bottom:calc(72px + env(safe-area-inset-bottom));z-index:25;padding:calc(64px + env(safe-area-inset-top)) 0 0;background:linear-gradient(90deg,#0b0908f2,#15100df7);border-left:1px solid var(--line);box-shadow:-24px 0 60px #000c;place-items:start stretch;animation:sidein .25s ease-out}
+  .modal.side .box{width:100%;grid-template-columns:1fr;border:0;border-radius:0;box-shadow:none;background:transparent;padding:14px 16px 24px}
+  .modal.side .zoom{max-width:250px;margin:0 auto}
+  body.sideon #app{padding-right:min(440px,46vw)}
+  body.sideon .sfade,body.sideon .shint,body:has(.crs) .shint{display:none}
+}
+@keyframes sidein{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 </style>
 <div id="intro" class="intro" aria-label="Vidéo d'introduction"><video id="introV" playsinline webkit-playsinline preload="auto" poster="media/intro.jpg" src="media/intro.mp4"></video><div class="istart" id="iStart" role="button" tabindex="0"><img src="img/logo.webp" alt="BIKER DOGZ"><button class="btn" type="button">Touche pour démarrer</button><small>Son activé · monte le volume</small></div><button class="iskip" id="iSkip" type="button" hidden>Passer ›</button></div>
 <div id="app">
@@ -919,6 +936,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<div style="position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;padding:1px 10px;border-radius:999px;background:#c8102e;color:#fff;font:800 12px sans-serif;letter-spacing:.08em;pointer-events:none">VERSION D'ESSAI</div>
+<div style="position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;padding:1px 10px;border-radius:999px;background:#c8102e;color:#fff;font:800 12px sans-serif;letter-spacing:.08em;pointer-events:none">VERSION D'ESSAI <span id="szb"></span></div><script>(function(){const f=()=>{const e=document.getElementById('szb');if(e)e.textContent='· '+innerWidth+'×'+innerHeight;};addEventListener('resize',f);f();})();</script>
 </body>
 </html>
