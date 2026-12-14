@@ -89,6 +89,7 @@ window.BDMP = {
     const [pa, pb] = await Promise.all([getDoc(doc(db, 'defis', d.id, 'places', d.a)), getDoc(doc(db, 'defis', d.id, 'places', d.b))]);
     return { a: pa.exists() ? pa.data().team : null, b: pb.exists() ? pb.data().team : null, cha: pa.exists() ? pa.data().ch || null : null, chb: pb.exists() ? pb.data().ch || null : null };
   },
+  react(u, d, x) { const side = d.a === u.uid ? 'a' : 'b'; return setDoc(doc(db, 'defis', d.id), { ['x' + side]: String(x).slice(0, 30) }, { merge: true }); },
   seen(u, d) { const side = d.a === u.uid ? 'a' : 'b'; return setDoc(doc(db, 'defis', d.id), { ['vu' + side]: true }, { merge: true }); },
   listen(u, cb) {
     const out = {}; let n = 0; const push = () => cb(Object.values(out));

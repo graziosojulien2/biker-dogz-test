@@ -18,7 +18,7 @@ service cloud.firestore {
     match /profils/{uid} {
       allow read: if signed();
       allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj', 'w', 'col', 'dw', 'dbl', 'sp', 'sid'])
+        && request.resource.data.keys().hasOnly(['nom', 'code', 'niv', 'maj', 'w', 'col', 'dw', 'dbl', 'sp', 'sid', 'vit', 'ti', 'ba', 'own'])
         && request.resource.data.nom is string && request.resource.data.nom.size() < 40
         && (!('dbl' in request.resource.data) || (request.resource.data.dbl is list && request.resource.data.dbl.size() <= 200));
     }
@@ -35,9 +35,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'ev', 'seed', 'cree', 'fa', 'fb', 'vua', 'vub', 'mode'])
         && request.resource.data.fa == false && request.resource.data.fb == false;
       allow update: if signed() && (
-        (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fa', 'vua'])
+        (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fa', 'vua', 'xa'])
           && (request.resource.data.fa == resource.data.fa || existsAfter(/databases/$(database)/documents/defis/$(d)/places/$(request.auth.uid))))
-        || (resource.data.b == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fb', 'vub'])
+        || (resource.data.b == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fb', 'vub', 'xb'])
           && (request.resource.data.fb == resource.data.fb || existsAfter(/databases/$(database)/documents/defis/$(d)/places/$(request.auth.uid)))));
       // Placements secrets : lisibles par l'adversaire seulement quand les deux ont validé.
       match /places/{p} {

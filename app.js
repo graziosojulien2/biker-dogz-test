@@ -202,6 +202,7 @@ const FOIL = (() => {
 })();
 const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
+  const ORD = ['garage', 'boosters', 'combat', 'collection', 'route'], from = ORD.indexOf(view), to = ORD.indexOf(v || view); document.body.dataset.dir = from >= 0 && to >= 0 && to !== from ? (to > from ? 'r' : 'l') : '';
   document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
   if (v) view = v;
   for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
@@ -212,7 +213,7 @@ function route(v) {
   ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique, admin: () => ISADM() ? viewAdmin() : viewGarage(), echanges: () => MPON() ? viewTrades() : viewGarage() }[view] || viewGarage)();
   window.scrollTo(0, 0); mpBadge();
 }
-document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && st) route(b.dataset.go); });
+document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b || !st) return; if (b.dataset.go === 'combat') { b.classList.remove('vroom'); void b.offsetWidth; b.classList.add('vroom'); sfx('rev'); if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (x) {} } route(b.dataset.go); });
 $('#hdrPts').innerHTML = ico.fuel + ' <b>0</b>'; $('#hdrPk').innerHTML = ico.pack + ' <b>0</b>';
 const sndIco = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z"/>${sndOn() ? '<path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>' : '<path d="m17 9 5 6M22 9l-5 6"/>'}</svg>`;
 const sb = document.createElement('button'); sb.className = 'chip'; sb.id = 'hdrSnd'; sb.setAttribute('aria-label', 'Son'); sb.style.minHeight = '36px';
@@ -321,6 +322,54 @@ const oppUid = d => d[oppSide(d)];
 const dState = d => { const m = mySide(d), o = oppSide(d); if (!d['f' + m]) return 'play'; if (!d['f' + o]) return 'wait'; return d['vu' + m] ? 'done' : 'see'; };
 const mpTodo = () => MP.defis.filter(d => ['play', 'see'].includes(dState(d))).length;
 function mpBadge() { const b = $('.nav .ign'); if (!b) return; let e = b.querySelector('.nbdg'); const n = MPON() ? mpTodo() : 0; if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('span'); e.className = 'nbdg'; b.appendChild(e); } e.textContent = n; }
+/* ---------- profil : titre, bannière, vitrine ---------- */
+const ALLIDS = () => CARDS.map(c => c.n).concat(HIDS);
+const ownBits = () => { const ids = ALLIDS(); let h = ''; for (let i = 0; i < ids.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (ids[i + k] !== undefined && owned(ids[i + k])) v |= 1 << k; h += v.toString(16); } return h; };
+const bitsHas = (h, i) => !!h && (parseInt(h[i >> 2] || '0', 16) >> (i & 3)) & 1;
+function titles() {
+  const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, R = st.route || {};
+  const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0), T = [['Pilote du club', 1]];
+  T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
+    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
+  CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
+  return T;
+}
+const myTitle = () => { const t = (st.prof || {}).ti, ok = titles().filter(x => x[1]).map(x => x[0]); return ok.includes(t) ? t : 'Pilote du club'; };
+/* p : profil d'un ami (classement) ; null : le mien, modifiable */
+function profModal(p) {
+  const mine = !p; st.prof = st.prof || {};
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => {
+    const P = mine ? Object.assign({ nom: (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
+    const ba = +P.ba || 0, col = ba ? CLANS[ba].c : '#f2b632', vit = (P.vit || []).map(x => nk(x)).filter(n => mine ? owned(n) : true).slice(0, 3);
+    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
+      <div class="pst"><span><b>${P.w || 0}</b> victoires</span><span><b>${P.col || 0}</b>/${TOTAL} cartes</span><span><b>${P.dw || 0}</b> défis gagnés</span></div>
+      <h3 class="admt">Vitrine</h3><div class="vit">${[0, 1, 2].map(i => { const n = vit[i]; return n !== undefined ? `<button class="vc ${isFoil(n) ? 'fo' : ''}" data-vi="${i}"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${foilHTML(n)}</button>` : `<button class="vc empty" data-vi="${i}" ${mine ? '' : 'disabled'}>${mine ? '+ Ajouter' : '—'}</button>`; }).join('')}</div>
+      ${mine ? `<h3 class="admt">Titre</h3><div class="tis">${titles().map(([t, ok]) => `<button class="chip ${myTitle() === t ? 'on' : ''}" data-ti="${esc(t)}" ${ok ? '' : 'disabled title="À débloquer"'}>${ok ? '' : '🔒 '}${esc(t)}</button>`).join('')}</div>
+        <h3 class="admt">Bannière</h3><div class="bas">${[0].concat(CLS).map(cl => `<button data-ba="${cl}" aria-pressed="${ba === cl}" style="--c:${cl ? CLANS[cl].c : '#f2b632'}"><img src="img/m${cl}.webp" alt="${cl ? esc(CLANS[cl].nm) : 'Biker Dogz'}"></button>`).join('')}</div>` : ''}
+      <div class="acts">${P.own ? '<button class="btn" id="pfCol">Voir la collection</button>' : ''}<button class="btn ghost" id="cls">Fermer</button></div></div>`;
+    m.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { const i = +b.dataset.vi; if (mine) pickVit(i, draw); else if (vit[i] !== undefined) cardPeek(vit[i]); });
+    m.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { st.prof.ti = b.dataset.ti; save(); statPush(true); sfx('flip'); draw(); });
+    m.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { st.prof.ba = +b.dataset.ba; save(); statPush(true); sfx('flip'); draw(); });
+    const pc = $('#pfCol', m); if (pc) pc.onclick = () => colPeek(P.nom, P.own);
+  };
+  draw(); document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); if (mine && view === 'garage') keepY(viewGarage); } });
+}
+function pickVit(i, after) {
+  const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a)); const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:640px"><div class="info"><h2>Choisis une carte</h2><div class="tgrid" style="max-height:60vh">${ids.map(n => `<button class="tcd" data-p="${n}" style="--rc:${RCOL[cardOf(n).rar]}"><img loading="lazy" src="${img(n)}" alt="${esc(cardOf(n).name)}"></button>`).join('')}</div><div class="acts"><button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+  m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const v = (st.prof.vit || []).slice(); v[i] = nk(b.dataset.p); st.prof.vit = v.filter((x, k, a) => x !== undefined && a.indexOf(x) === k); save(); statPush(true); sfx('flip'); m.remove(); after(); });
+}
+function cardPeek(n) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:380px;background:none;border:0;box-shadow:none"><div class="zoom"><div class="flip"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${popHTML(n)}${foilHTML(n)}</div></div></div>`; document.body.appendChild(m); m.onclick = () => m.remove(); }
+function colPeek(nom, bits) {
+  const ids = ALLIDS(), have = ids.filter((n, i) => bitsHas(bits, i)).length, m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:760px"><div class="info"><h2>Collection de ${esc(nom || 'ton ami')}</h2><div class="sub">${have} / ${ids.length} cartes</div>
+    <div class="tgrid peek" style="max-height:62vh">${ids.map((n, i) => { const o = bitsHas(bits, i); return `<span class="tcd ${o ? '' : 'off'}" style="--rc:${RCOL[cardOf(n).rar]}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt=""></span>`; }).join('')}</div>
+    <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
 /* ---------- saisons de 2 mois : 30 paliers de récompenses ---------- */
 const MOIS = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 function seaInfo(t = Date.now()) {
@@ -377,7 +426,8 @@ function myStats() {
   const col = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id };
+  const P = st.prof || {};
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -393,9 +443,10 @@ async function lbModal() {
   const T = [['w', 'Victoires'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
   const draw = () => { const R = rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
-      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${r[k] || 0}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
+      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${r[k] || 0}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
-    $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); }); };
+    $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); });
+    $('#lbB', m).querySelectorAll('[data-pu]').forEach(li => li.onclick = () => { const r = rows.find(x => x.uid === li.dataset.pu); if (r) profModal(r.me ? null : r); }); };
   draw();
 }
 const TR = { unsub: null, list: [], seen: null };
@@ -552,6 +603,7 @@ async function mpInit() {
     st.amis = st.amis || {};
     let add = false; for (const d of MP.defis) { const u = oppUid(d); if (!st.amis[u]) { st.amis[u] = { nom: oppName(d), w: 0, l: 0 }; add = true; } }
     if (add) save();
+    st.mpx = st.mpx || {}; let nx = false; for (const d of MP.defis) { const x = d['x' + oppSide(d)]; if (x && st.mpx[d.id] !== x) { if (MP.seenX) toast(`${oppName(d)} : ${x}`); st.mpx[d.id] = x; nx = true; } } MP.seenX = 1; if (nx) save();
     mpBadge(); if (view === 'combat' && clvl === 'ami' && !$('#arena') && !document.querySelector('.modal')) keepY(viewCombat);
   });
 }
@@ -562,7 +614,7 @@ function amiPanel() {
   const byS = s => MP.defis.filter(d => dState(d) === s);
   const play = byS('play'), see = byS('see'), wait = byS('wait'), done = byS('done').slice(0, 5);
   const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
-  const res = d => { const r = (st.mpres || {})[d.id]; return r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''; };
+  const res = d => { const r = (st.mpres || {})[d.id], x = d['x' + oppSide(d)]; return (x ? `<span class="rxb" title="Réaction de ${esc(oppName(d))}">${esc(x)}</span>` : '') + (r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''); };
   return `<div class="bpanel amip" id="amiP">
     <div class="mycode"><div><small>Ton code ami</small><b>${esc(MP.me.code)}</b></div><button class="btn ghost" id="cpCode">${navigator.share ? 'Partager' : 'Copier'}</button></div>
     <div class="addf"><input id="fCode" placeholder="Code de ton ami (ex. BDZ-7K4Q)" autocomplete="off" autocapitalize="characters" maxlength="9"><button class="btn" id="fAdd">Ajouter</button></div>
@@ -636,6 +688,7 @@ async function defiWatch(d) {
   $('#goB').textContent = 'Lancer la course'; $('#goB').onclick = runMatch;
   drawGrid(); $('#hand').style.display = 'none'; $('#gtip').textContent = `Placements révélés ! Toi contre ${oppName(d)}.`; sfx('rev');
 }
+const REACTS = ['GG 🤝', 'Bien joué 👏', '🔥🔥🔥', 'Revanche ! 😤', 'Trop fort 😂', 'La prochaine fois… 😏'];
 function amiFinish() {
   const d = MCTX.d, w = MT.winner, wins = MT.wins, ar = $('#arena'); if (!ar) return;
   st.mpres = st.mpres || {}; const first = !st.mpres[d.id]; const rew = [];
@@ -649,8 +702,10 @@ function amiFinish() {
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
   e.innerHTML = `<div class="endin">${podiumHTML(w)}<h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2><p class="note">${wins} épreuve${wins > 1 ? 's' : ''} sur 5 contre ${esc(oppName(d))}</p>
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
+    <div class="reacts"><small>Envoie une réaction à ${esc(oppName(d))}</small><div>${REACTS.map((r, i) => `<button class="chip" data-rx="${i}">${r}</button>`).join('')}</div></div>
     <div class="acts" style="justify-content:center"><button class="btn red" id="eR">Revanche</button><button class="btn ghost" id="eQ">Retour</button></div></div>`;
   ar.appendChild(e);
+  e.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => { const r = REACTS[+b.dataset.rx]; window.BDMP.react(fbUser, d, r).then(() => toast(`Envoyé : ${r}`)).catch(() => toast('Envoi impossible')); e.querySelectorAll('[data-rx]').forEach(x => x.disabled = true); b.classList.add('on'); });
   $('#eQ', e).onclick = () => { ar.remove(); MT = null; clvl = 'ami'; route('combat'); };
   $('#eR', e).onclick = async () => { const b = $('#eR', e); b.disabled = true;
     if (rsel.length !== 5) { ar.remove(); MT = null; clvl = 'ami'; route('combat'); return toast('Complète ton équipe pour la revanche'); }
@@ -679,7 +734,7 @@ function viewGarage() {
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
       <div class="pmed ${(st.frames || []).length ? 'fr' : ''}"><img src="img/m${st.starter || 0}.webp" alt="">${(st.frames || []).length ? `<i class="frb">${esc(st.frames[st.frames.length - 1])}</i>` : ''}</div>
-      <div class="pinfo"><small>Pilote du club</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
+      <div class="pinfo" id="myProf" role="button" tabindex="0"><small>${esc(myTitle())} ✎</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
     ${newsHTML(p)}
@@ -723,7 +778,7 @@ function viewGarage() {
   </section>`;
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
-  const tse = $('#tSea'); if (tse) tse.onclick = seaModal;
+  const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
   const tlb = $('#tLb'); if (tlb) tlb.onclick = lbModal; const ttr = $('#tTr'); if (ttr) ttr.onclick = () => route('echanges');
   $('#main').querySelectorAll('[data-news]').forEach(b => b.onclick = () => { const k = b.dataset.news; if (k === 'defi') { clvl = 'ami'; route('combat'); } else if (k === 'ech') route('echanges'); else if (k === 'pk') route('boosters'); else if (k === 'cash') { const c = $('#cashGo'); if (c) c.click(); } });
   $('#cashGo').onclick = () => { const v = cashNow(); if (!v) return; st.points += v; st.cash.t = Date.now(); save(); hdr(); sfx('rare'); coinBurst($('#cashGo'), v); toast(`+${v} points encaissés`); setTimeout(() => view === 'garage' && viewGarage(), 950); };
@@ -1180,6 +1235,7 @@ function viewCombat() {
     <div class="difs ${MPON() ? 'four' : ''}">${Object.keys(LVL).map(lvlCard).join('')}${MPON() ? `<button class="dif ami ${clvl === 'ami' ? 'on' : ''}" data-l="ami" aria-pressed="${clvl === 'ami'}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0"/></svg></span><b>Amis</b><small>Défi</small><em>+25 pts · 40 XP</em>${mpTodo() ? `<i class="nbdg">${mpTodo()}</i>` : ''}</button>` : ''}</div>
     ${MPON() && clvl === 'ami' ? amiPanel() : ''}`}
     <h2 class="sh step"><span>${R ? 1 : MPON() && clvl === 'ami' ? 3 : 2}</span>${MPON() && clvl === 'ami' && !R ? 'Ton équipe pour les défis' : 'Compose ton équipe'}</h2>
+    ${steamsHTML()}
     <div class="teambar" id="teambar">
       <div class="tbslots">${[0, 1, 2, 3, 4].map(i => { const n = rsel[i]; return n !== undefined
         ? `<button class="tslot on" data-s="${i}" aria-label="Retirer ${esc(byId[n].name)}" style="--rc:${RCOL[byId[n].rar]}"><img src="${img(n)}" alt=""><i class="tx">✕</i><small>${costOf(n)}</small></button>`
@@ -1219,6 +1275,8 @@ function viewCombat() {
     const nb = $('#teambar'); if (nb && i < 0) { nb.classList.remove('bump2'); void nb.offsetWidth; nb.classList.add('bump2'); }
   });
   const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); sfx('flip'); keepY(viewCombat); };
+  M.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const t = (st.teams.saved || [])[+b.dataset.st]; if (!t) return; const ok = t.t.filter(n => owned(n)); rsel = ok.slice(0, 5); if (ok.length < t.t.length) toast('Certaines cartes ne sont plus dans ta collection'); sfx('flip'); keepY(viewCombat); });
+  const sv = $('#stSave'); if (sv) sv.onclick = () => teamsModal();
   M.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { st.pmode = b.dataset.pm; save(); sfx('flip'); if (st.pmode === 'pilot' && !st.pmHelp) { st.pmHelp = 1; save(); pilotHelp(); } keepY(viewCombat); });
   if (MPON() && clvl === 'ami' && !R) bindAmi(M, full && u <= B$);
   const ga = $('#goAmi'); if (ga) ga.onclick = () => { const p = $('#amiP'); if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); };
@@ -1375,6 +1433,22 @@ function chauffe(racers, evs) {
         out.push({ s: Math.round(a.me * 100) / 100, n: Math.round(n * 100) / 100 }); dots[i].classList.remove('cur'); dots[i].classList.add('ok'); }
       m.remove(); done(out); };
   });
+}
+function steamsHTML() {
+  const L = st.teams.saved || [];
+  return `<div class="steams"><span>Mes équipes</span>${L.map((t, i) => `<button class="chip ${t.t.length === rsel.length && t.t.every(n => rsel.includes(n)) ? 'on' : ''}" data-st="${i}">${esc(t.nm)}</button>`).join('')}<button class="chip add" id="stSave">${L.length ? '⚙' : '＋ Enregistrer cette équipe'}</button></div>`;
+}
+function teamsModal() {
+  st.teams.saved = st.teams.saved || []; const L = st.teams.saved; const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>Mes équipes</h2><p class="note">Jusqu'à 4 équipes enregistrées. Touche une équipe sur la page Course pour la charger.</p>
+    <div class="stl">${L.map((t, i) => `<div class="str"><input data-rn="${i}" value="${esc(t.nm)}" maxlength="20"><div class="stc">${t.t.map(n => `<img src="${img(n)}" alt="">`).join('')}</div><button class="btn ghost sm" data-rp="${i}" ${rsel.length === 5 ? '' : 'disabled'}>Remplacer</button><button class="btn ghost sm" data-rm="${i}">✕</button></div>`).join('') || '<p class="note">Aucune équipe pour l\'instant.</p>'}</div>
+    <div class="acts">${L.length < 4 ? `<button class="btn" id="stAdd" ${rsel.length === 5 ? '' : 'disabled'}>＋ Enregistrer l'équipe actuelle</button>` : ''}<button class="btn ghost" id="cls">Fermer</button></div>${rsel.length === 5 ? '' : '<p class="note">Compose d\'abord une équipe de 5 pilotes.</p>'}</div></div>`;
+    m.querySelectorAll('[data-rn]').forEach(inp => inp.onchange = () => { L[+inp.dataset.rn].nm = inp.value.trim() || `Équipe ${+inp.dataset.rn + 1}`; save(); });
+    m.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { L[+b.dataset.rp].t = rsel.slice(); save(); toast('Équipe remplacée'); draw(); });
+    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { L.splice(+b.dataset.rm, 1); save(); draw(); });
+    const ad = $('#stAdd', m); if (ad) ad.onclick = () => { L.push({ nm: `Équipe ${L.length + 1}`, t: rsel.slice() }); save(); toast('Équipe enregistrée'); draw(); };
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); keepY(viewCombat); } });
 }
 function pilotHelp() {
   const m = document.createElement('div'); m.className = 'modal';
