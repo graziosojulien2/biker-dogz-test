@@ -183,6 +183,8 @@ let view = 'garage';
 /* effet holographique : suit l'inclinaison du téléphone (ou la souris sur ordinateur) */
 const FOIL_R = new Set(['Ultra Rare', 'Légendaire', 'Ultime', 'Trophée']);
 const isFoil = n => isHom(n) || FOIL_R.has(cardOf(n).rar);
+const POP = {"0":[5.56,9.17,88.89],"1":[10.14,9.17,84.31],"2":[5.56,9.17,88.89],"3":[5.56,9.17,88.89],"4":[5.56,10.1,88.89],"5":[5.56,9.17,88.89],"6":[5.56,9.17,88.89],"7":[16.94,9.17,77.5],"8":[5.56,10.21,87.36],"9":[5.56,9.17,88.89],"10":[5.56,9.17,88.89],"11":[5.56,9.17,88.89],"12":[5.56,9.17,88.89],"13":[5.56,9.17,88.89],"14":[5.56,9.17,88.89],"15":[5.56,9.17,88.19],"16":[5.56,9.38,88.89],"17":[5.56,9.17,88.89],"18":[6.53,9.17,87.92],"19":[5.56,9.17,88.89],"20":[5.56,9.17,88.89],"21":[12.64,9.17,81.81],"22":[16.81,9.17,77.64],"23":[15.28,9.17,79.17],"24":[14.86,9.17,79.58],"25":[12.78,9.17,81.67],"26":[5.56,9.17,87.22],"27":[13.61,9.17,80.83],"28":[15.69,9.17,78.75],"29":[16.11,9.17,77.08],"30":[13.19,9.17,81.25],"31":[21.11,9.17,73.33],"32":[16.25,9.17,78.19],"33":[12.22,9.17,82.22],"34":[5.56,9.17,88.89],"35":[5.56,9.17,88.89],"36":[5.56,9.17,88.89],"37":[5.56,9.17,88.89],"38":[5.56,9.17,88.89],"39":[5.56,9.17,88.89],"40":[5.56,9.17,88.89],"41":[5.56,9.9,88.89],"42":[10.42,11.15,81.67],"43":[5.56,10.0,88.89],"44":[11.11,9.79,83.33],"45":[11.81,9.69,82.64],"46":[7.08,10.73,87.36],"47":[7.92,9.79,83.89],"48":[10.42,10.73,80.97],"49":[8.06,9.38,85.97],"50":[14.03,11.25,80.42],"51":[11.25,9.9,83.19],"52":[9.58,10.1,79.31],"53":[5.56,10.21,82.78],"54":[5.56,10.1,83.06],"55":[9.58,10.62,84.86],"56":[5.56,10.1,85.42],"57":[5.56,10.21,85.14],"58":[9.86,10.52,84.58],"59":[5.56,9.69,86.94],"60":[5.56,10.0,88.89],"61":[5.56,9.17,88.89],"62":[14.44,9.17,70.56],"63":[5.97,9.17,80.42],"64":[8.06,9.17,86.39],"65":[10.42,9.17,77.22],"66":[5.56,9.17,85.56],"67":[9.17,9.17,77.08],"68":[5.56,9.17,82.5],"69":[7.36,9.17,76.94],"70":[6.11,9.17,83.06],"71":[5.56,9.17,80.28],"72":[5.56,9.17,80.83],"73":[15.28,9.17,73.61],"74":[5.56,9.17,83.47],"75":[10.97,9.17,76.39],"76":[5.56,9.17,80.56],"77":[7.5,9.17,79.58],"78":[5.56,9.17,88.89],"79":[5.97,9.17,79.86],"80":[5.56,9.17,88.89],"81":[5.56,10.21,78.61],"82":[5.56,11.04,78.47],"83":[5.56,10.94,80.28],"84":[13.06,11.04,74.03],"85":[5.56,10.31,85.0],"86":[5.56,11.15,84.03],"87":[5.56,10.52,82.5],"88":[5.56,10.83,87.5],"89":[5.56,9.79,88.89],"90":[5.56,9.17,78.33],"91":[5.97,9.48,88.47],"92":[9.44,9.79,75.56],"93":[17.08,12.08,75.56],"94":[9.31,9.79,81.94],"95":[7.92,9.27,78.75],"96":[5.56,10.21,88.89],"97":[8.33,10.73,85.69],"98":[12.22,11.25,82.22],"99":[5.56,11.25,86.94],"100":[8.19,9.17,79.72],"101":[8.33,10.83,86.11],"102":[14.31,10.83,73.75],"103":[15.28,10.94,77.08],"104":[8.33,10.83,83.06],"105":[8.33,10.83,79.31],"106":[8.33,10.0,85.28],"107":[8.33,10.62,80.28],"108":[11.25,10.73,80.28],"109":[10.97,10.73,78.33],"110":[8.33,9.38,86.11],"111":[8.33,11.04,80.42],"112":[8.75,10.62,85.69],"113":[8.33,10.31,85.14],"114":[8.33,10.83,81.67],"115":[19.44,10.83,71.67],"116":[22.64,10.83,71.81],"117":[22.08,10.62,68.89],"118":[5.56,10.73,88.89],"119":[8.33,10.52,85.0],"122":[5.56,10.94,88.89],"124":[5.56,11.04,88.89],"125":[5.56,10.94,88.89],"126":[5.56,10.94,80.56],"128":[7.78,9.17,75.28],"129":[5.56,10.83,85.28],"133":[9.17,10.94,80.83],"134":[5.56,10.73,88.89],"135":[5.56,10.62,80.28],"136":[7.08,10.83,85.83],"137":[7.22,10.62,79.03],"138":[8.33,10.83,86.11],"139":[8.33,10.94,77.92],"140":[8.33,11.56,75.28],"142":[5.56,10.42,86.94],"143":[5.56,10.52,87.22],"144":[5.56,9.9,84.86],"145":[8.33,10.21,80.97],"146":[5.56,10.21,87.08],"147":[8.33,9.38,83.06],"148":[22.08,9.27,72.36],"150":[5.56,9.58,80.56],"151":[5.56,9.17,80.28],"153":[18.75,9.27,75.69],"155":[8.33,10.0,82.5],"157":[5.56,9.17,86.53],"159":[19.03,9.17,71.94],"160":[19.72,11.15,68.61],"161":[5.56,12.19,85.0],"162":[5.56,12.4,77.08],"163":[8.33,11.67,76.67],"164":[8.33,12.08,73.75],"165":[6.39,12.5,76.39],"166":[20.69,12.08,70.0],"167":[16.25,11.88,77.22],"168":[9.86,12.08,76.11],"169":[15.97,11.98,78.47],"170":[8.33,12.08,83.19],"171":[14.58,11.77,70.42],"172":[8.33,11.77,73.89],"173":[20.56,11.98,63.61],"174":[5.56,11.56,83.33],"175":[19.03,12.08,75.42],"176":[14.31,11.56,72.92],"177":[7.92,11.56,77.36],"178":[7.5,11.56,80.56],"179":[5.56,11.88,88.89],"180":[5.56,11.15,88.89],"181":[24.31,14.27,61.94],"182":[20.69,14.37,64.44],"183":[16.67,14.17,72.36],"184":[8.33,14.27,79.86],"185":[16.39,13.75,71.67],"186":[17.22,14.17,69.17],"187":[14.72,14.06,76.81],"188":[17.08,14.17,75.0],"189":[22.64,13.96,64.31],"190":[5.56,13.96,85.42],"191":[14.44,14.06,77.5],"192":[25.56,13.96,67.22],"193":[8.33,14.27,86.11],"194":[24.72,14.17,60.69],"195":[8.33,13.85,79.86],"196":[26.11,14.17,65.69],"197":[11.25,13.75,78.75],"198":[8.89,13.54,81.39],"199":[8.33,14.37,84.17],"200":[8.33,13.96,86.11],"201":[8.33,8.75,86.11],"202":[23.06,8.75,71.39],"120":[8.33,8.75,86.11],"121":[8.33,8.75,86.11],"123":[8.33,8.75,86.11],"127":[8.33,8.75,86.11],"130":[8.33,8.75,86.11],"131":[8.33,8.75,86.11],"132":[8.33,8.75,86.11],"141":[8.33,8.96,82.08],"149":[8.33,8.75,79.44],"152":[8.33,8.75,80.42],"154":[8.33,8.96,86.11],"156":[18.89,9.06,71.39],"158":[14.17,9.06,70.42]};
+const popHTML = n => !isHom(n) && POP[n] ? `<img class="pop" src="img/s/${pad(n)}.webp" alt="" style="left:${POP[n][0]}%;top:${POP[n][1]}%;width:${POP[n][2]}%" draggable="false">` : '';
 const foilHTML = n => isFoil(n) ? `<i class="foil ${isHom(n) || cardOf(n).rar !== 'Ultra Rare' ? 'sp' : ''}"></i>` : '';
 const FOIL = (() => {
   const de = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, last = 0, src = 0, asked = false;
@@ -685,7 +687,7 @@ function viewGarage() {
     <div class="ggrid"><div>
     ${sc ? `<div class="show">
       <div class="lamp" aria-hidden="true"></div>
-      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
+      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${popHTML(star)}${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + numL(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
@@ -891,6 +893,23 @@ function doOpenPack() {
 }
 /* scène d'ouverture : on déchire le booster, puis les cartes se révèlent une à une */
 const RAYC = ['', '', '#c06bff', '#ffcc33', '#ff7a1a', '#ffe9a8', '#ffe9a8', '#ff4d4d'];
+/* mises en scène des grosses raretés avant de retourner la carte */
+function cinema(sc, n, r) {
+  return new Promise(done => {
+    const c = cardOf(n), col = c.cl ? CLANS[c.cl].c : '#ffe9a8', o = document.createElement('div');
+    if (r === 3) { o.className = 'cine ur'; o.style.setProperty('--c', col); o.innerHTML = '<i></i><i></i><i></i>'; sfx('rev'); sc.appendChild(o); sc.classList.add('shake'); setTimeout(() => { o.remove(); sc.classList.remove('shake'); done(); }, 1100); return; }
+    if (r === 4 || r === 5) { o.className = 'cine leg'; o.innerHTML = [0, 1, 2].map(k => `<svg class="bolt" style="--k:${k}" viewBox="0 0 60 200"><path d="M34 0 L12 92 L30 92 L18 200 L50 70 L30 70 L44 0 Z"/></svg>`).join('') + '<b class="cflash"></b>';
+      sc.appendChild(o); SND.thunder(); setTimeout(() => SND.thunder(), 520); sc.classList.add('shake'); if (navigator.vibrate) try { navigator.vibrate([60, 60, 120]); } catch (e) {}
+      setTimeout(() => { o.remove(); sc.classList.remove('shake'); done(); }, 1700); return; }
+    o.className = 'cine ult'; o.innerHTML = `<b class="cflash"></b><div class="cname">${esc(c.name)}</div><div class="cparts">${Array.from({ length: 36 }, (_, k) => `<i style="--a:${k * 10}deg;--d:${(k % 6) * 40}ms"></i>`).join('')}</div>`;
+    sc.appendChild(o); [0, 650, 1300].forEach(t => setTimeout(() => SND.heart(), t));
+    setTimeout(() => { o.classList.add('boom'); SND.boom(); sc.classList.add('shake'); if (navigator.vibrate) try { navigator.vibrate([100, 50, 200]); } catch (e) {} }, 1900);
+    setTimeout(() => { o.classList.add('fade'); sc.classList.remove('shake'); done(); }, 2700); setTimeout(() => o.remove(), 3900);
+  });
+}
+const SND = { thunder() { if (!sndOn() || !ac()) return; try { noise(1.2, 0.55, 120, 40); noise(0.25, 0.4, 2400, 600); tone('sawtooth', 60, 30, 0.9, 0.2); } catch (e) {} },
+  heart() { if (!sndOn() || !ac()) return; try { tone('sine', 70, 40, 0.18, 0.7); tone('sine', 65, 38, 0.16, 0.5, 0.2); } catch (e) {} },
+  boom() { if (!sndOn() || !ac()) return; try { noise(1.6, 0.6, 300, 50); tone('sine', 90, 25, 1.4, 0.7); tone('triangle', 880, 1760, 0.8, 0.12, 0.1); } catch (e) {} } };
 function revealCards(cards, title, done, newOnes = new Set(cards), withPack = false) {
   const order = cards.map((n, i) => ({ n, i })).sort((a, b) => rk(a.n) - rk(b.n) || a.i - b.i).map(x => x.n); // la plus rare en dernier
   const sc = document.createElement('div'); sc.className = 'scene';
@@ -934,7 +953,7 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
       if (r >= 4) { const b = $('#burst', sc); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate([40, 40, 80]); } catch (e) {} }
       hint.textContent = i < els.length - 1 ? 'Glisse la carte pour voir la suivante' : 'Glisse la carte pour le récapitulatif';
     };
-    if (r >= 3) { busy = true; sfx('rev'); el.classList.add('charge'); hint.textContent = '…'; setTimeout(go, 900); } else go();
+    if (r >= 3) { busy = true; el.classList.add('charge'); hint.textContent = '…'; cinema(sc, n, r).then(go); } else go();
   };
   const throwTop = dir => {
     const el = els[i]; el.style.setProperty('--fx', (dir || 1) * 130 + 'vw'); el.classList.add('gone');
@@ -965,7 +984,21 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
 }
 
 /* ---------- Collection ---------- */
-let colTab = 0;
+let colTab = 0, colPage = 0;
+const chunk = (a, k) => { const o = []; for (let i = 0; i < a.length; i += k) o.push(a.slice(i, i + k)); return o; };
+/* le classeur : on tourne les pages au doigt */
+function binderInit() {
+  const P = $('#pages'); if (!P || !P.classList.contains('pages')) return; const pages = [...P.querySelectorAll('.page')], info = $('#pInfo');
+  const per = () => (P.clientWidth > 640 ? 2 : 1);
+  const upd = () => { const w = P.clientWidth / per(), x = P.scrollLeft; colPage = Math.round(x / w);
+    pages.forEach((pg, i) => { const d = (i * w - x) / w; const c = Math.max(-1, Math.min(1, d - (per() === 2 && d > 0.5 ? 1 : 0)));
+      pg.style.transform = per() === 2 ? '' : `perspective(1400px) rotateY(${-c * 28}deg) scale(${1 - Math.abs(c) * 0.08})`; pg.style.opacity = 1 - Math.min(0.5, Math.abs(c) * 0.5); });
+    if (info) info.textContent = `Page ${Math.min(pages.length, colPage + 1)}${per() === 2 && colPage + 2 <= pages.length ? '-' + (colPage + 2) : ''} / ${pages.length}`; };
+  P.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
+  const go = k => { const w = P.clientWidth / per(); P.scrollTo({ left: Math.max(0, Math.min(pages.length - 1, colPage + k * per())) * w, behavior: 'smooth' }); sfx('swish'); };
+  $('#pPrev').onclick = () => go(-1); $('#pNext').onclick = () => go(1);
+  P.scrollLeft = colPage * (P.clientWidth / per()); upd();
+}
 let colSort = 'num', colFilt = 'all';
 const canUp = n => { if (isHom(n) || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
 function viewCollection() {
@@ -998,17 +1031,20 @@ function viewCollection() {
     ${ban}
     <div class="ctools">
       <div class="seg" role="group" aria-label="Afficher">${[['all', 'Toutes'], ['own', 'Obtenues'], ['miss', 'Manquantes'], ['up', '▲ Évolution']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${colFilt === k}">${l}</button>`).join('')}</div>
+      <div class="seg cview" role="group" aria-label="Vue">${[['binder', '📖 Classeur'], ['grid', '▦ Liste']].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(st.colView || 'binder') === k}">${l}</button>`).join('')}</div>
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
-    <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
+    <div class="binder ${st.colView === 'grid' ? '' : 'bk'}">${shown.length ? `<div class="${st.colView === 'grid' ? 'grid cgrid' : 'pages'}" id="pages">${(st.colView === 'grid' ? [shown] : chunk(shown, 9)).map((pgL, pi, PG) => (st.colView === 'grid' ? '' : `<section class="page"><div class="grid cgrid pg9">`) + pgL.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
       return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? foilHTML(n) : ''}
-        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('')}</div>`
+        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('') + (st.colView === 'grid' ? '' : `</div><span class="pnum">${pi + 1} / ${PG.length}</span></section>`)).join('')}</div>${st.colView === 'grid' ? '' : `<div class="pnav"><button id="pPrev" aria-label="Page précédente">‹</button><span id="pInfo"></span><button id="pNext" aria-label="Page suivante">›</button></div>`}`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
   </section>`;
-  $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; viewCollection(); });
-  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; viewCollection(); });
-  $('#cSort').onchange = e => { colSort = e.target.value; viewCollection(); };
+  $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; colPage = 0; viewCollection(); });
+  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; colPage = 0; viewCollection(); });
+  $('#cSort').onchange = e => { colSort = e.target.value; colPage = 0; viewCollection(); };
+  $('#main').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.colView = b.dataset.v; save(); viewCollection(); });
+  binderInit();
   const cu = $('#cupB'); if (cu) cu.onclick = () => { colFilt = 'up'; colTab = 0; viewCollection(); };
   $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n); cardModal(n, canUp(n) ? 'evo' : undefined); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.cring .gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
@@ -1034,7 +1070,7 @@ function cardModal(n, tab) {
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
-  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
+  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? popHTML(n) + foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
