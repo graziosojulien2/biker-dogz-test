@@ -100,6 +100,7 @@ window.BDMP = {
   },
   /* classement : chiffres publics du profil */
   stats: (u, d) => setDoc(doc(db, 'profils', u.uid), { ...d, maj: serverTimestamp() }, { merge: true }),
+  async allOwn() { const qs = await getDocs(collection(db, 'profils')); return qs.docs.map(d => ({ uid: d.id, own: d.data().own || '' })); },
   async profiles(uids) { const r = await Promise.all(uids.map(id => getDoc(doc(db, 'profils', id)).catch(() => null))); return r.filter(x => x && x.exists()).map(x => ({ uid: x.id, ...x.data() })); },
   /* tournois entre amis */
   async tourCreate(data) { const r = await addDoc(collection(db, 'tournois'), data); return r.id; },

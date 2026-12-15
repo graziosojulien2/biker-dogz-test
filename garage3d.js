@@ -23,6 +23,7 @@ function sky(h) { return ctex(256, 256, (g, w, hh) => { let c0, c1, stars = fals
   if (stars) for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.7})`; g.fillRect(rnd() * w, rnd() * hh * 0.8, 1.3, 1.3); }
   g.fillStyle = '#1c1714'; g.beginPath(); g.moveTo(0, hh); for (let x = 0; x <= w; x += 16) g.lineTo(x, hh - 30 - Math.sin(x * 0.04) * 12 - rnd() * 20); g.lineTo(w, hh); g.fill();
   g.fillStyle = '#2a211b'; g.fillRect(w / 2 - 3, 0, 6, hh); g.fillRect(0, hh / 2 - 3, w, 6); }); }
+function damier() { return ctex(512, 512, (g, w, h) => { const n = 8, q = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#e9e4da' : '#17171a'; g.fillRect(i * q, j * q, q, q); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } }); }
 function softTex() { return ctex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,230,180,1)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }); }
 
 class Garage3D {
@@ -32,7 +33,7 @@ class Garage3D {
     const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(this.q === 'eco' ? 1 : Math.min(2, G.devicePixelRatio || 1));
     r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = this.q !== 'eco'; r.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(r.domElement);
-    const S = this.scene = new THREE.Scene(); S.background = new THREE.Color(0x0c0907); S.fog = new THREE.Fog(0x0c0907, 14, 34);
+    const loader0 = new THREE.TextureLoader(); const S = this.scene = new THREE.Scene(); S.background = new THREE.Color(0x0c0907); S.fog = new THREE.Fog(0x0c0907, 14, 34);
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 80);
     const h = d.hour, day = h >= 7 && h < 17, dusk = (h >= 17 && h < 20) || (h >= 6 && h < 7), night = !day && !dusk;
     // lumières selon l'heure
@@ -41,10 +42,11 @@ class Garage3D {
     const lampOn = !day;
     const lamp = new THREE.PointLight(0xffc477, lampOn ? 1.6 : 0.6, 18, 1.6); lamp.position.set(0, 6.3, 0.5); lamp.castShadow = this.q !== 'eco'; S.add(lamp);
     // pièce
-    const cTex = concrete(); cTex.wrapS = cTex.wrapT = THREE.RepeatWrapping; cTex.repeat.set(4, 3);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), new THREE.MeshStandardMaterial({ map: cTex, roughness: 0.75, metalness: 0.05 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
-    const bTex = bricks(); bTex.wrapS = bTex.wrapT = THREE.RepeatWrapping; bTex.repeat.set(5, 2);
-    const wallM = new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.95 });
+    const D = d.deco || {};
+    const cTex = D.sol === 'damier' ? damier() : D.sol === 'bois' ? wood() : concrete(); cTex.wrapS = cTex.wrapT = THREE.RepeatWrapping; cTex.repeat.set(D.sol === 'bois' ? 6 : 4, D.sol === 'bois' ? 12 : 3);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), D.sol === 'resine' ? new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.12, metalness: 0.35 }) : new THREE.MeshStandardMaterial({ map: cTex, roughness: D.sol === 'damier' ? 0.35 : 0.75, metalness: 0.05 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+    const bTex = D.mur === 'beton' ? concrete() : D.mur === 'tole' ? metal() : bricks(); bTex.wrapS = bTex.wrapT = THREE.RepeatWrapping; bTex.repeat.set(D.mur === 'tole' ? 10 : 5, D.mur === 'tole' ? 1 : 2);
+    const wallM = new THREE.MeshStandardMaterial({ map: bTex, roughness: D.mur === 'tole' ? 0.5 : 0.95, metalness: D.mur === 'tole' ? 0.5 : 0, color: D.mur === 'tole' ? 0x55606b : D.mur === 'beton' ? 0xb8b4ad : 0xffffff });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), wallM); back.position.set(0, 4, -6); back.receiveShadow = true; S.add(back);
     const left = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), wallM); left.position.set(-9, 4, 2); left.rotation.y = Math.PI / 2; left.receiveShadow = true; S.add(left);
     const mTex = metal(); mTex.wrapS = mTex.wrapT = THREE.RepeatWrapping; mTex.repeat.set(6, 1);
@@ -70,8 +72,11 @@ class Garage3D {
       const f = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.33, 0.06), new THREE.MeshStandardMaterial({ color: 0xb08a2a, roughness: 0.3, metalness: 0.8 })); f.position.set(p.position.x, p.position.y, -5.99); f.rotation.z = p.rotation.z; S.add(f); });
     // néon (niveau 10+)
     this.glows = [];
-    if (d.level >= 10) { const n = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: neon('BIKER DOGZ', '#ff2e88'), transparent: true, toneMapped: false, depthWrite: false })); n.position.set(3, 6.6, -5.9); S.add(n); this.neon = n;
-      const nl = new THREE.PointLight(0xff2e88, 0.8, 9); nl.position.set(3, 6.4, -4.8); S.add(nl); }
+    if (d.level >= 10 || D.neon) { const nc = D.neon || '#ff2e88'; const n = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: neon('BIKER DOGZ', nc), transparent: true, toneMapped: false, depthWrite: false })); n.position.set(3, 6.6, -5.9); S.add(n); this.neon = n;
+      const nl = new THREE.PointLight(new THREE.Color(nc), 0.8, 9); nl.position.set(3, 6.4, -4.8); S.add(nl); }
+    if (D.amb) { const al = this.amb = new THREE.PointLight(D.amb === 'froide' ? 0x7fb0ff : 0xffa850, 0.9, 20, 1.4); al.position.set(4, 5, 3); S.add(al); this.ambRgb = D.amb === 'rgb'; }
+    if (D.ens) { const t = loader0.load('img/m' + D.ens + '.webp'); t.encoding = THREE.sRGBEncoding; const e = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+      e.position.set(-5.4, 5.75, -5.93); S.add(e); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 48), new THREE.MeshStandardMaterial({ color: 0xf2b632, metalness: 1, roughness: 0.3 })); ring.position.copy(e.position); S.add(ring); }
     // étagère à trophées (niveau 20+)
     if (d.level >= 20) { const sh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.6), new THREE.MeshStandardMaterial({ map: wd })); sh.position.set(-8.6, 3, 3.5); sh.rotation.y = Math.PI / 2; S.add(sh);
       const gold = new THREE.MeshStandardMaterial({ color: 0xf2b632, metalness: 1, roughness: 0.25 });
@@ -113,6 +118,7 @@ class Garage3D {
     const R = port ? 11.5 : 10, a = -0.35 + e * 0.35 + tx * 0.12 + Math.sin(t * 0.15) * 0.05;
     this.cam.position.set(Math.sin(a) * R, (port ? 4.2 : 3.6) + (1 - e) * 2 + ty * 0.4, Math.cos(a) * R + 0.5); this.cam.lookAt(0, port ? 2.1 : 2.3, -0.6);
     this.peds.forEach((p, i) => { p.rim.material.emissiveIntensity = 0.6 + Math.sin(t * 2 + i) * 0.4; p.sp.position.y = 0.5 + Math.max(0, Math.sin(t * 1.4 + i * 1.7)) * 0.04; });
+    if (this.ambRgb) this.amb.color.setHSL((t * 0.08) % 1, 1, 0.55);
     if (this.neon) this.neon.material.opacity = Math.random() < 0.015 ? 0.4 : 1;
     if (this.comp) this.comp.render(); else this.r.render(this.scene, this.cam);
     this.raf = requestAnimationFrame(this.loop);

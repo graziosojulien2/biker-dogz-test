@@ -211,7 +211,7 @@ function route(v) {
   if (view === 'tactique') pendingRoute = null;
   hdr();
   if (!st.starter) return viewStarter();
-  ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique, admin: () => ISADM() ? viewAdmin() : viewGarage(), echanges: () => MPON() ? viewTrades() : viewGarage() }[view] || viewGarage)();
+  ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique, admin: () => ISADM() ? viewAdmin() : viewGarage(), echanges: () => MPON() ? viewTrades() : viewGarage(), ...(window.PLUS ? PLUS.views : {}) }[view] || viewGarage)();
   window.scrollTo(0, 0); mpBadge();
 }
 document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b || !st) return; if (b.dataset.go === 'combat') { b.classList.remove('vroom'); void b.offsetWidth; b.classList.add('vroom'); sfx('rev'); if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (x) {} } route(b.dataset.go); });
@@ -331,7 +331,8 @@ function titles() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, R = st.route || {};
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0), T = [['Pilote du club', 1]];
   T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
-    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).length > 0], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
+    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).some(f => !/^Clan /.test(f))], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
+  if (window.PLUS) T.push(...PLUS.titles());
   CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
   return T;
 }
@@ -779,7 +780,7 @@ let G3 = null;
 function G3OK() { if (!window.G3D || !window.THREE) return false; if (G3OK.v === undefined) { try { const c = document.createElement('canvas'); G3OK.v = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (x) { G3OK.v = false; } } return G3OK.v; }
 function g3dKill() { if (G3) { try { G3.destroy(); } catch (x) {} G3 = null; } }
 function g3dMake(el, riders, posters, lv, hr) {
-  try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, sprite: n => 'img/s/' + pad(n) + '.webp', onPick: n => { sfx('tap'); cardModal(n); } }); }
+  try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, deco: (window.PLUS && PLUS.deco()) || {}, sprite: n => 'img/s/' + pad(n) + '.webp', onPick: n => { sfx('tap'); cardModal(n); } }); }
   catch (x) { G3 = null; el.remove(); }
 }
 function viewGarage() {
@@ -846,7 +847,8 @@ function viewGarage() {
     </div>
     </div>
   </section>`;
-  if (g3ok) g3dMake($('#g3d'), g3r, ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
+  if (g3ok) g3dMake($('#g3d'), g3r, (window.PLUS && PLUS.posters()) || ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
+  if (window.PLUS) PLUS.garageHook();
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
   const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
@@ -1175,6 +1177,7 @@ function viewCollection() {
   $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n); cardModal(n, canUp(n) ? 'evo' : undefined); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.cring .gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const act = $('.cclans [aria-pressed=true]'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (window.PLUS) PLUS.collHook();
 }
 const RULINGS = {
   1: "Interprétation : « allié » = un autre pilote de l'équipe, Indiana ne se donne donc pas le bonus.",
@@ -1214,6 +1217,7 @@ function cardModal(n, tab) {
       ${!o && price && st.points < price ? `<p class="note">Il te manque ${price - st.points} points.</p>` : ''}
     </div></div>`;
   document.body.appendChild(m);
+  if (window.PLUS) PLUS.cardHook(m, n);
   if (o && isFoil(n)) FOIL.ask();
   const side = view === 'collection' && WIDE();
   if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
@@ -1358,6 +1362,7 @@ function viewCombat() {
     if (R) { pendingRoute = null; startMatch(rsel.slice(), { cl: R.cl, team: R.st.team, lv: R.st.lv || 1 }, { kind: 'route', lvl: R.st.lvl, r: R.cl, s: R.s, king: R.king }); }
     else startMatch(rsel.slice(), null, { kind: 'free', lvl: clvl });
   };
+  if (window.PLUS) PLUS.combatHook();
 }
 function keepY(fn) { const y = scrollY; fn(); const m = $('#main>.view'); if (m) m.style.animation = 'none'; scrollTo(0, y); }
 function autoRaceTeam() {
@@ -1388,7 +1393,7 @@ async function startMatch(team, opp, ctx) {
   if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot';
   MCTX = ctx; const lvl = ctx.lvl || 'run';
   const o = opp || raceOpp(team, lvl);
-  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl, rng: ctx.rng });
+  MT = new RACE.Match(team.map(n => ctx.flat ? aiRacer(n, 1) : rcard(n)), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl, rng: ctx.rng });
   MT.oppCl = o.cl; MT.oppLv = o.lv || 1; mSel = null;
   TU = ctx.kind === 'tuto' ? { step: 0 } : null;
   const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
@@ -1396,8 +1401,9 @@ async function startMatch(team, opp, ctx) {
     <p class="note gtip" id="gtip">Touche un de tes pilotes en bas, puis l'épreuve où tu veux l'envoyer.</p>
     <ol class="rows" id="rows"></ol>
     <div class="hand" id="hand"></div>
-    <div class="goRow"><span class="note" id="pred"></span><button class="btn red" id="goB" disabled>Lancer la course</button></div>`;
+    <div class="goRow"><span class="note" id="pred"></span>${ctx.kind === 'route' && (st.rloss || {})[ctx.king === 'q' ? 'queen' : ctx.king ? 'king' : rKey(ctx.r, ctx.s)] >= 3 ? '<button class="chip hintb" id="hintB">💡 Placement conseillé</button>' : ''}<button class="btn red" id="goB" disabled>Lancer la course</button></div>`;
   document.body.appendChild(ar);
+  const hb = $('#hintB', ar); if (hb) hb.onclick = () => { const pl = RACE.bestPlacement(MT.mine, MT.evs, 0, Math.random); pl.forEach((r, i) => MT.slot[i] = MT.mine.indexOf(r)); mSel = null; sfx('flip'); drawGrid(); };
   $('#quit').onclick = () => { if ($('#quit').dataset.c) { coachOff(); ar.remove(); MT = null; route(MCTX.kind === 'route' ? 'route' : MCTX.kind === 'tuto' ? 'garage' : 'combat'); } else { $('#quit').dataset.c = 1; $('#quit').textContent = 'Confirmer l\'abandon'; } };
   $('#goB').onclick = runMatch;
   drawGrid(); sfx('rev');
@@ -1716,7 +1722,8 @@ function matchFinish() {
   else if (MCTX.kind === 'route') {
     st.route = st.route || {}; const key = MCTX.king === 'q' ? 'queen' : MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king === 'q' ? queenStage() : MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
     const old = st.route[key] || 0;
-    if (w === 0) { st.stats.w++; track('win'); track('route'); } else st.stats.l++;
+    st.rloss = st.rloss || {};
+    if (w === 0) { st.stats.w++; track('win'); track('route'); delete st.rloss[key]; } else { st.stats.l++; st.rloss[key] = (st.rloss[key] || 0) + 1; if (st.rloss[key] === 3) rew.push('💡 Coup de pouce débloqué pour cette étape'); }
     if (stars > old) {
       if (!old) { const bo = MCTX.king ? 5 : sg.boss ? 2 : MCTX.s === 2 ? 1 : 0; if (bo) { st.bonus += bo; rew.push(`+${bo} booster${bo > 1 ? 's' : ''}`); } else { st.points += 20; rew.push('+20 points'); } }
       st.points += 10 * (stars - old); rew.push(`+${10 * (stars - old)} points d'étoiles`); st.route[key] = stars;
@@ -1742,6 +1749,7 @@ function matchFinish() {
   if (MCTX.pilot && MCTX.kind !== 'tuto') { const dp = Math.round((st.points - P0) * 0.25), dx = Math.round((st.xp - X0) * 0.25); if (dp > 0) st.points += dp; if (dx > 0) addXp(dx); if (dp || dx) rew.push(`🏁 Bonus Pilote : +${dp} points · +${dx} XP`); }
   if (w === 0) starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
+  if (window.PLUS) PLUS.histPush(w, wins);
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
   const lvlP = MCTX.kind === 'route' ? (MCTX.lvl || 'run') : MCTX.kind === 'tuto' ? 'balade' : (MCTX.lvl || 'run');
   const cards = picks ? rewardPool(lvlP) : [];
@@ -1751,6 +1759,7 @@ function matchFinish() {
     <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
     <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : MCTX.kind === 'boss' ? 'Réessayer' : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
   ar.appendChild(e);
+  if (window.PLUS) PLUS.endHook(e, w, wins);
   let left = picks;
   e.querySelectorAll('.pk').forEach(b => b.onclick = () => {
     if (!left || b.classList.contains('open')) return; left--; const n = cards[+b.dataset.i];
@@ -1848,17 +1857,26 @@ function aiTeam(playerTeam, fmt, pow = 1) {
 }
 
 /* ---------- Route des Clans ---------- */
+/* équipe de l'ordinateur adaptée au niveau de pilote : meilleure équipe du clan dans un budget (sac à dos exact) */
+const RFAC = [0.75, 0.75, 0.84, 0.87, 0.9, 0.98], RLVO = [-1, -1, 0, 0, 0, 0], RLVL = ['balade', 'balade', 'run', 'run', 'legende', 'legende'];
+const rCardLv = P => Math.min(5, 1 + Math.floor((P - 1) / 5));
+function dpTeam(pool, k, budget) {
+  budget = Math.floor(budget); const NEG = -1e9; let D = Array.from({ length: k + 1 }, () => new Array(budget + 1).fill(NEG)); D[0][0] = 0; const keep = [];
+  pool.forEach(c => { const w = RACE.COST[c.rar], v = tot(c), N = D.map(r => r.slice()), K = new Set();
+    for (let j = 1; j <= k; j++) for (let b = w; b <= budget; b++) if (D[j - 1][b - w] > NEG && D[j - 1][b - w] + v > N[j][b]) { N[j][b] = D[j - 1][b - w] + v; K.add(j * 1000 + b); }
+    keep.push(K); D = N; });
+  let bb = -1, bv = NEG; for (let b = 0; b <= budget; b++) if (D[k][b] > bv) { bv = D[k][b]; bb = b; } if (bb < 0) return null;
+  const out = []; let j = k, b = bb; for (let i = pool.length - 1; i >= 0 && j > 0; i--) if (keep[i].has(j * 1000 + b)) { out.push(pool[i]); b -= RACE.COST[pool[i].rar]; j--; }
+  return out.length === k ? out : null;
+}
+const RSC = {};
 function routeStages(cl) {
-  const P = CARDS.filter(c => c.cl === cl), by = r => P.filter(c => c.rar === r).sort((a, b) => tot(a) - tot(b)).map(c => c.n);
-  const C = by('Commune'), R = by('Rare'), E = by('Épique'), U = by('Ultra Rare'), L = by('Légendaire');
-  return [
-    { lvl: 'balade', lv: 1, team: [C[0], C[1], C[2], R[0], R[1]] },
-    { lvl: 'balade', lv: 1, team: [C[2], R[0], R[1], R[2], R[3]] },
-    { lvl: 'run', lv: 2, team: [C[1], R[4], R[5], R[6], R[7]] },
-    { lvl: 'run', lv: 2, team: [E[1], R[7], E[0], R[6], R[5]] },
-    { lvl: 'legende', lv: 3, team: [U[0], E[5], E[4], E[3], R[7]] },
-    { lvl: 'legende', lv: 4, team: [L[0], U[1], E[5], E[4], R[6]], boss: 1 },
-  ];
+  const P = pilotLv(), ck = cl + ':' + P; if (RSC[ck]) return RSC[ck];
+  const pool = CARDS.filter(c => c.cl === cl).sort((a, b) => a.n - b.n), B = RACE.budgetFor(P);
+  return RSC[ck] = RFAC.map((f, i) => { let t = dpTeam(pool, 5, B * f);
+    if (!t) t = pool.slice().sort((a, b) => RACE.COST[a.rar] - RACE.COST[b.rar] || tot(a) - tot(b)).slice(0, 5);
+    t.sort((a, b) => tot(b) - tot(a)); const lv = Math.max(1, Math.min(5, rCardLv(P) + RLVO[i]));
+    return { lvl: RLVL[i], lv, team: t.map(c => c.n), boss: i === 5 ? 1 : 0, ada: 1 }; });
 }
 function kingStage() {
   const team = [0].concat([1, 2, 3, 4, 5].map(cl => CARDS.filter(c => c.cl === cl && c.rar === 'Ultra Rare').sort((a, b) => tot(b) - tot(a))[0].n)).slice(0, 5);
@@ -1870,6 +1888,7 @@ function queenStage() {
 }
 const rKey = (cl, s) => cl + '-' + s;
 function routeStars() { let n = 0; for (const k in (st.route || {})) n += st.route[k]; return n; }
+const clanLeg = cl => (CARDS.find(c => c.cl === cl && c.rar === 'Légendaire') || {}).n;
 function viewRoute() {
   st.route = st.route || {};
   const R = st.route, bossOk = cl => !!R[rKey(cl, 5)];
@@ -1887,7 +1906,7 @@ function viewRoute() {
         <div><small>Clan ${String(cl).padStart(3, '0')}</small><b>${esc(CLANS[cl].nm)}</b><span>${esc(CLANS[cl].moto)}</span></div>
         <em><b>${stars}</b>/18 ★</em></header>
       <ol class="road">${S.map((sg, i) => { const done = R[rKey(cl, i)] || 0, open = i === 0 || R[rKey(cl, i - 1)];
-        return `<li class="${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''} ${i === nxt ? 'next' : ''}"><button class="rnode" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}${sg.boss ? ', boss' : ''}${done ? ', ' + done + ' étoiles' : open ? '' : ', verrouillée'}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : `<b>${i + 1}</b>`}${!open ? '<i class="lk">🔒</i>' : ''}</button><small>${done ? starTxt(done) : open ? LVL[sg.lvl].nm : sg.boss ? 'Boss' : ''}</small></li>`; }).join('')}</ol>
+        return `<li class="${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''} ${i === nxt ? 'next' : ''}"><button class="rnode" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}${sg.boss ? ', boss' : ''}${done ? ', ' + done + ' étoiles' : open ? '' : ', verrouillée'}">${sg.boss ? `<img src="${img(clanLeg(cl))}" alt="">` : `<b>${i + 1}</b>`}${!open ? '<i class="lk">🔒</i>' : ''}</button><small>${done ? starTxt(done) : open ? LVL[sg.lvl].nm : sg.boss ? 'Boss' : ''}</small></li>`; }).join('')}</ol>
       <footer>${go >= 0 ? `<span>${allDone ? 'Route terminée · il manque des étoiles' : `Prochaine : <b>étape ${go + 1}${S[go].boss ? ' · Boss' : ''}</b> · ${LVL[S[go].lvl].nm}`}</span><button class="btn ${allDone ? 'ghost' : ''} sm" data-r="${cl}" data-s="${go}">${allDone ? 'Rejouer' : 'Continuer ▸'}</button>` : '<span class="ok">✔ Route parfaite · 18 étoiles</span>'}</footer>
     </article>`;
   };
@@ -1910,13 +1929,21 @@ function viewRoute() {
   $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => stageModal(+b.dataset.r, +b.dataset.s));
   const k = $('#main').querySelector('[data-k]'); if (k) k.onclick = () => stageModal(0, 0, true);
   const q = $('#main').querySelector('[data-q]'); if (q) q.onclick = () => stageModal(0, 0, 'q');
+  if (window.PLUS) PLUS.routeHook();
+}
+function rTip(sg) {
+  const best = playable().map(c => c.n).sort((a, b) => tot(byId[b]) - tot(byId[a])).slice(0, 5), low = best.filter(n => lvOf(n) < sg.lv).length;
+  if (low >= 2) return `${low} de tes meilleurs pilotes sont sous le niveau de l'adversaire (★${sg.lv}). Passe-les à l'Atelier : chaque niveau ajoute +8 points de stats.`;
+  return 'Regarde les stats qui comptent sur chaque épreuve : envoie chaque pilote là où il bat le plus nettement son adversaire, et sacrifie l\'épreuve la plus déséquilibrée.';
 }
 function stageModal(cl, s, king) {
   const Q = king === 'q'; const sg = Q ? queenStage() : king ? kingStage() : routeStages(cl)[s]; const key = Q ? 'queen' : king ? 'king' : rKey(cl, s);
   const done = (st.route || {})[key] || 0;
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box" style="grid-template-columns:1fr"><div class="info">
-    <h2>${Q ? 'Le défi de la Queen' : king ? 'Le défi du King' : `Étape ${s + 1}${sg.boss ? ' · Boss' : ''}`}</h2><div class="sub">${Q ? 'Clans 6 à 10' : king ? 'Clans 1 à 5' : 'Clan ' + esc(CLANS[cl].nm)} · 5 épreuves · pilotes niveau ${sg.lv} · ordinateur ${LVL[sg.lvl].nm}</div>
+    <h2>${Q ? 'Le défi de la Queen' : king ? 'Le défi du King' : `Étape ${s + 1}${sg.boss ? ' · Boss' : ''}`}</h2><div class="sub">${Q ? 'Clans 6 à 10' : king ? 'Clans 1 à 5' : 'Clan ' + esc(CLANS[cl].nm)} · 5 épreuves · pilotes ★${sg.lv} · ordinateur ${LVL[sg.lvl].nm}</div>
+    ${sg.ada ? `<p class="rada">🎯 Équipe adaptée à ton niveau de pilote (niv. ${pilotLv()}) · <b>conseillé : tes pilotes en ★${Math.min(5, sg.lv + (sg.boss ? 1 : 0))}</b></p>` : `<p class="rada">👑 Défi fixe, le plus dur du jeu · <b>conseillé : niveau ${Q ? 25 : 20} et pilotes ★5</b></p>`}
+    ${(st.rloss || {})[key] >= 3 ? `<div class="rhelp"><b>💡 Coup de pouce</b><p>${esc(rTip(sg))}</p><small>Le bouton « Placement conseillé » est activé pour cette étape.</small></div>` : ''}
     <div class="slots ${sg.team.length === 3 ? 'q' : ''}">${sg.team.map(n => `<div class="slot"><img src="${img(n)}" alt="${esc(byId[n].name)}"></div>`).join('')}</div>
     <ul class="stars"><li class="${done >= 1 ? 'on' : ''}">★ Gagner 3 épreuves</li><li class="${done >= 2 ? 'on' : ''}">★ Gagner 4 épreuves</li><li class="${done >= 3 ? 'on' : ''}">★ Gagner les 5 épreuves</li></ul>
     <p class="note">${done ? 'Chaque nouvelle étoile : +10 points.' : `Première victoire : ${king ? '+5 boosters' : sg.boss ? '+2 boosters' : s === 2 ? '+1 booster' : '+20 points'}, puis +10 points par étoile.`}</p>
@@ -2264,7 +2291,8 @@ function finish() {
     st.route = st.route || {}; const key = CTX.king ? 'king' : rKey(CTX.r, CTX.s); const sg = CTX.king ? kingStage() : routeStages(CTX.r)[CTX.s];
     const stars = w === 0 ? 1 + (koMine === 0 ? 1 : 0) + (B.turn <= sg.turns ? 1 : 0) : 0;
     const old = st.route[key] || 0;
-    if (w === 0) { st.stats.w++; track('win'); track('route'); } else st.stats.l++;
+    st.rloss = st.rloss || {};
+    if (w === 0) { st.stats.w++; track('win'); track('route'); delete st.rloss[key]; } else { st.stats.l++; st.rloss[key] = (st.rloss[key] || 0) + 1; if (st.rloss[key] === 3) rew.push('💡 Coup de pouce débloqué pour cette étape'); }
     if (stars > old) {
       if (!old) { const bo = CTX.king ? 5 : sg.boss ? 2 : CTX.s === 2 ? 1 : 0; if (bo) { st.bonus += bo; rew.push(`+${bo} booster${bo > 1 ? 's' : ''}`); } else { st.points += 20; rew.push('+20 points'); } }
       st.points += 10 * (stars - old); rew.push(`+${10 * (stars - old)} points d'étoiles`); st.route[key] = stars;
@@ -2441,6 +2469,479 @@ async function navTour() {
   start.addEventListener('click', go); start.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   skip.addEventListener('click', e => { e.stopPropagation(); finish(); });
   v.addEventListener('ended', finish); v.addEventListener('error', () => { if (start.hidden) finish(); });
+})();
+
+/* ===== NOUVEAUTÉS (aide de jeu, décors, Draft…) ===== */
+/* BIKER DOGZ — nouveautés : aide de jeu sur table, collection physique, décors du garage, récompenses de clan,
+   histoire des clans, mode Draft, partage en image, rareté réelle, historique des courses.
+   Chargé après app.js : utilise ses variables globales (st, byId, CARDS, CLANS…). */
+(function () {
+'use strict';
+const P = window.PLUS = {};
+const mk = (html, cls = '') => { const m = document.createElement('div'); m.className = 'modal ' + cls; m.innerHTML = html; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.closest('.xcls')) m.remove(); }); return m; };
+const box = (title, sub, body, wide) => `<div class="box pbox ${wide ? 'wide' : ''}" style="grid-template-columns:1fr"><div class="info"><h2>${title}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}${body}<div class="acts"><button class="btn ghost xcls">Fermer</button></div></div></div>`;
+const clanOf = n => (byId[n] || {}).cl;
+const clanCards = cl => CARDS.filter(c => c.cl === cl).sort((a, b) => a.n - b.n);
+const nm = n => esc((cardOf(n) || {}).name || '');
+const fmtS = t => t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2).replace('.', ',') + ' s';
+
+/* =========================================================
+   1. DÉCORS DU GARAGE + POSTERS
+   ========================================================= */
+const DECO = [
+  { id: 'n-rose', cat: 'neon', v: '#ff2e88', nm: 'Néon rose', p: 100 }, { id: 'n-bleu', cat: 'neon', v: '#2ec8ff', nm: 'Néon bleu', p: 100 },
+  { id: 'n-vert', cat: 'neon', v: '#39ff88', nm: 'Néon vert', p: 100 }, { id: 'n-or', cat: 'neon', v: '#ffc83a', nm: 'Néon or', p: 150 }, { id: 'n-rouge', cat: 'neon', v: '#ff3b3b', nm: 'Néon rouge', p: 150 },
+  { id: 's-beton', cat: 'sol', v: 'beton', nm: 'Béton brut', p: 0, sw: '#5b5a58' }, { id: 's-damier', cat: 'sol', v: 'damier', nm: 'Damier de course', p: 200, sw: 'repeating-conic-gradient(#eee 0 25%,#111 0 50%) 0 0/12px 12px' },
+  { id: 's-resine', cat: 'sol', v: 'resine', nm: 'Résine noire brillante', p: 250, sw: '#1b1d22' }, { id: 's-bois', cat: 'sol', v: 'bois', nm: 'Parquet d\'atelier', p: 200, sw: '#6b4325' },
+  { id: 'm-briques', cat: 'mur', v: 'briques', nm: 'Briques', p: 0, sw: '#7a3e2c' }, { id: 'm-beton', cat: 'mur', v: 'beton', nm: 'Béton ciré', p: 250, sw: '#8d8983' }, { id: 'm-tole', cat: 'mur', v: 'tole', nm: 'Tôle ondulée', p: 300, sw: 'repeating-linear-gradient(90deg,#4c555e 0 4px,#8b949e 4px 8px)' },
+  { id: 'a-chaude', cat: 'amb', v: 'chaude', nm: 'Lumière chaude', p: 150, sw: '#ffa850' }, { id: 'a-froide', cat: 'amb', v: 'froide', nm: 'Lumière froide', p: 150, sw: '#7fb0ff' },
+  { id: 'a-rgb', cat: 'amb', v: 'rgb', nm: 'Éclairage RGB', p: 400, sw: 'linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f)' },
+  { id: 'e-all', cat: 'ens', v: 'all', nm: 'Enseigne de clan (au choix)', p: 600 },
+];
+const CATS = [['neon', 'Enseigne néon'], ['sol', 'Sol'], ['mur', 'Murs'], ['amb', 'Ambiance'], ['ens', 'Emblème de clan']];
+const dst = () => { st.deco = st.deco || { own: {}, sel: {} }; st.deco.own = st.deco.own || {}; st.deco.sel = st.deco.sel || {}; return st.deco; };
+P.deco = () => { const D = dst(), s = D.sel, o = {}; if (s.neon) o.neon = (DECO.find(x => x.id === s.neon) || {}).v; if (s.sol) o.sol = (DECO.find(x => x.id === s.sol) || {}).v; if (s.mur) o.mur = (DECO.find(x => x.id === s.mur) || {}).v; if (s.amb) o.amb = (DECO.find(x => x.id === s.amb) || {}).v; if (s.ens) o.ens = s.ens; return o; };
+P.posters = () => { const p = (st.posters || []).filter(n => owned(n)); return p.length ? p.map(n => n) : null; };
+const ensClans = () => { const D = dst(); return CLS.filter(cl => D.own['e-all'] || (st.clanW || {})[cl]); };
+function decoModal() {
+  const m = mk('', 'deco');
+  const draw = () => {
+    const D = dst();
+    m.innerHTML = box('🎨 Décorer le garage', `Tes points : <b>${st.points}</b> · un décor acheté reste à toi pour toujours`, CATS.map(([cat, lab]) => {
+      if (cat === 'ens') { const cls = ensClans(); return `<h3 class="dh">${lab}</h3><p class="note">Un grand emblème doré au mur. Gratuit pour chaque clan que tu as complété, ou débloque-les tous.</p>
+        <div class="dgrid">${D.own['e-all'] ? '' : `<button class="dit" data-buy="e-all"><i class="dsw" style="background:radial-gradient(#f2b632,#6b4a12)"></i><b>Tous les emblèmes</b><span>600 pts</span></button>`}
+        <button class="dit ${!D.sel.ens ? 'on' : ''}" data-ens="0"><i class="dsw" style="background:#222"></i><b>Aucun</b><span>${!D.sel.ens ? 'Équipé' : 'Choisir'}</span></button>
+        ${cls.map(cl => `<button class="dit ${D.sel.ens === cl ? 'on' : ''}" data-ens="${cl}"><img class="dsw" src="img/m${cl}.webp" alt=""><b>${esc(CLANS[cl].nm)}</b><span>${D.sel.ens === cl ? 'Équipé' : 'Choisir'}</span></button>`).join('')}</div>`; }
+      const items = DECO.filter(x => x.cat === cat);
+      return `<h3 class="dh">${lab}</h3><div class="dgrid">${cat === 'neon' || cat === 'amb' ? `<button class="dit ${!D.sel[cat] ? 'on' : ''}" data-eq="${cat}:"><i class="dsw" style="background:#222"></i><b>${cat === 'neon' ? (pilotLv() >= 10 ? 'Néon rose (niv. 10)' : 'Aucun') : 'Normale'}</b><span>${!D.sel[cat] ? 'Équipé' : 'Choisir'}</span></button>` : ''}
+        ${items.map(x => { const own = !x.p || D.own[x.id], on = D.sel[cat] === x.id || (!D.sel[cat] && !x.p);
+          return `<button class="dit ${on ? 'on' : ''} ${own ? '' : 'buy'}" ${own ? `data-eq="${cat}:${x.id}"` : `data-buy="${x.id}"`}><i class="dsw" style="background:${x.sw || x.v};${cat === 'neon' ? `box-shadow:0 0 14px ${x.v}` : ''}"></i><b>${x.nm}</b><span>${on ? 'Équipé' : own ? 'Choisir' : x.p + ' pts'}</span></button>`; }).join('')}</div>`;
+    }).join('') + `<h3 class="dh">Posters au mur</h3><p class="note">Choisis les 3 cartes affichées en posters.</p><button class="btn ghost" id="dPost">🖼️ Choisir mes posters</button>`, 1);
+    m.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const x = DECO.find(d => d.id === b.dataset.buy); if (st.points < x.p) { toast(`Il te manque ${x.p - st.points} points`); return; }
+      if (b.dataset.c !== '1') { b.dataset.c = '1'; b.querySelector('span').textContent = `Acheter ${x.p} pts ?`; return; }
+      st.points -= x.p; D.own[x.id] = 1; if (x.cat !== 'ens') D.sel[x.cat] = x.id; save(); hdr(); sfx('rare'); toast(`${x.nm} : à toi !`); draw(); });
+    m.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { const [cat, id] = b.dataset.eq.split(':'); if (id) D.sel[cat] = id; else delete D.sel[cat]; save(); sfx('flip'); draw(); });
+    m.querySelectorAll('[data-ens]').forEach(b => b.onclick = () => { const cl = +b.dataset.ens; if (cl) D.sel.ens = cl; else delete D.sel.ens; save(); sfx('flip'); draw(); });
+    m.querySelector('#dPost').onclick = () => posterModal(draw);
+  };
+  draw();
+  const obs = new MutationObserver(() => { if (!m.isConnected) { obs.disconnect(); if (view === 'garage') route('garage'); } }); obs.observe(document.body, { childList: true });
+}
+function posterModal(after) {
+  const ids = ALLIDS().filter(n => owned(n) && n !== COLLECTOR).sort((a, b) => rk(b) - rk(a)); let sel = (st.posters || []).filter(n => owned(n)).slice(0, 3);
+  const m = mk('', 'post');
+  const draw = () => { m.innerHTML = box('🖼️ Mes posters', `${sel.length}/3 choisis · touche une carte pour l'ajouter ou la retirer`, `<div class="ppk">${ids.map(n => `<button data-p="${n}" class="${sel.includes(n) ? 'on' : ''}"><img src="${img(n)}" alt="" loading="lazy">${sel.includes(n) ? `<em>${sel.indexOf(n) + 1}</em>` : ''}</button>`).join('')}</div>
+    <div class="acts"><button class="btn" id="pOk">Valider</button><button class="btn ghost" id="pRaz">Automatique</button></div>`);
+    m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const n = nk(b.dataset.p); const i = sel.indexOf(n); if (i >= 0) sel.splice(i, 1); else if (sel.length < 3) sel.push(n); else toast('3 posters maximum'); draw(); });
+    m.querySelector('#pOk').onclick = () => { st.posters = sel.slice(); save(); m.remove(); toast('Posters accrochés'); after && after(); };
+    m.querySelector('#pRaz').onclick = () => { st.posters = []; save(); m.remove(); toast('Posters automatiques'); after && after(); };
+  }; draw();
+}
+
+/* =========================================================
+   2. RÉCOMPENSES DE CLAN (clan complet)
+   ========================================================= */
+const clanDone = cl => clanCards(cl).every(c => owned(c.n));
+const clanTodo = () => CLS.filter(cl => clanDone(cl) && !(st.clanW || {})[cl]);
+function claimClan(cl) {
+  st.clanW = st.clanW || {}; if (st.clanW[cl] || !clanDone(cl)) return;
+  st.clanW[cl] = Date.now(); st.bonus = (st.bonus || 0) + 2; st.points += 100;
+  st.frames = st.frames || []; const f = 'Clan ' + pad(cl); if (!st.frames.includes(f)) st.frames.push(f);
+  save(); hdr(); sfx('rare'); try { SND.boom(); } catch (e) {}
+  mk(box(`🏆 Clan ${esc(CLANS[cl].nm)} complet !`, 'Les 20 pilotes du clan sont dans ta collection', `<div class="cwin"><img src="img/m${cl}.webp" alt=""></div>
+    <div class="rews"><span>+2 boosters</span><span>+100 points</span><span>Cadre « ${f} »</span><span>Titre « Roi des ${esc(CLANS[cl].nm)} »</span><span>Emblème du clan pour le garage</span></div>`));
+}
+P.titles = () => { const T = [];
+  const ph = Object.keys(st.phys || {}).length; T.push(['Collectionneur en vrai', ph >= 50], ['Stratège du Draft', (st.draftW || 0) >= 10], ['Tous clans réunis', CLS.every(cl => (st.clanW || {})[cl])]); return T; };
+
+/* =========================================================
+   3. COLLECTION PHYSIQUE
+   ========================================================= */
+const phys = n => (st.phys || {})[n] || 0;
+function physSet(n, v) { st.phys = st.phys || {}; if (v > 0) st.phys[n] = Math.min(9, v); else delete st.phys[n]; save(); }
+function physModal(cl0) {
+  let cl = cl0 || 1; const m = mk('', 'phys');
+  const groups = CLS.map(c => [c, CLANS[c].nm]).concat([['u', 'Spéciales']]);
+  const list = c => (c === 'u' ? [0, QUEEN, COLLECTOR].concat(HIDS) : clanCards(c).map(x => x.n)).filter(k => cardOf(k)).map(k => ({ k, c: cardOf(k) }));
+  const draw = () => {
+    const all = CLS.reduce((a, c) => a + clanCards(c).filter(x => phys(x.n)).length, 0);
+    const L = list(cl), have = L.filter(x => phys(x.k)).length;
+    m.innerHTML = box('📦 Ma collection physique', `<b>${all}</b>/200 cartes de clan en vrai · touche une carte pour la cocher`, `
+      <div class="seg phseg">${groups.map(([c, l]) => { const h = c === 'u' ? '' : clanCards(c).filter(x => phys(x.n)).length; return `<button data-c="${c}" aria-pressed="${String(c) === String(cl)}">${esc(l)}${c === 'u' ? '' : ` <small>${h}/20</small>`}</button>`; }).join('')}</div>
+      <p class="note">${cl === 'u' ? 'Ultimes, Collector et cartes Hommage' : `Clan ${pad(cl)} · ${have}/20 en vrai · ${L.filter(x => owned(x.k)).length}/20 dans l'appli`}</p>
+      <div class="phg">${L.map(({ k, c: x }) => { const q = phys(k);
+        return `<button data-ph="${k}" class="${q ? 'on' : ''}"><img src="${img(k)}" alt="" loading="lazy"><span>${x.num ? esc(x.num) : typeof k === 'number' ? 'N°' + pad(k) : ''} ${esc(x.name || '')}</span>${q ? `<em>✔${q > 1 ? ' ×' + q : ''}</em>` : ''}${owned(k) ? '' : '<i title="Pas encore dans l\'appli">appli ✗</i>'}</button>`; }).join('')}</div>
+      <p class="note">Appui long sur une carte cochée : ajoute un exemplaire.</p>`, 1);
+    m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cl = b.dataset.c === 'u' ? 'u' : +b.dataset.c; draw(); });
+    m.querySelectorAll('[data-ph]').forEach(b => { const k = nk(b.dataset.ph); let lt = null;
+      b.onpointerdown = () => { lt = setTimeout(() => { lt = 'L'; physSet(k, phys(k) + 1); sfx('flip'); draw(); }, 550); };
+      b.onpointerup = b.onpointerleave = () => { if (lt && lt !== 'L') clearTimeout(lt); };
+      b.onclick = () => { if (lt === 'L') { lt = null; return; } physSet(k, phys(k) ? 0 : 1); sfx('flip'); draw(); }; });
+  };
+  draw();
+}
+
+/* =========================================================
+   4. RARETÉ RÉELLE (tous les joueurs)
+   ========================================================= */
+let RARE = null, RARE_T = 0;
+async function rareData() {
+  if (RARE && Date.now() - RARE_T < 6e5) return RARE;
+  if (!MPON() || !window.BDMP || !BDMP.allOwn) return null;
+  try { const list = await BDMP.allOwn(); RARE = { n: list.length, own: list.map(x => x.own || '') }; RARE_T = Date.now(); } catch (e) { return null; }
+  return RARE;
+}
+async function rareLine(el, n) {
+  const R = await rareData(); if (!R || !el.isConnected) return; const i = ALLIDS().indexOf(n); if (i < 0) return;
+  let k = R.own.filter(h => bitsHas(h, i)).length; if (owned(n) && !R.own.length) k = 1;
+  const pct = R.n ? Math.round(k / R.n * 100) : 0;
+  el.innerHTML = `<span class="rr ${pct <= 10 ? 'top' : ''}">👥 Possédée par <b>${k}</b> joueur${k > 1 ? 's' : ''} sur ${R.n}${pct <= 10 && k ? ' · très rare' : ''}</span>`;
+}
+
+/* =========================================================
+   5. PARTAGE EN IMAGE
+   ========================================================= */
+const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+async function shareCanvas(cv, name, text) {
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); const file = new File([blob], name, { type: 'image/jpeg' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'BIKER DOGZ', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(blob); const m = mk(box('📤 Ton image', 'Appui long sur l\'image pour l\'enregistrer ou la partager', `<img class="shimg" src="${url}" alt=""><div class="acts"><a class="btn" href="${url}" download="${name}">Télécharger</a></div>`));
+  const o = new MutationObserver(() => { if (!m.isConnected) { o.disconnect(); URL.revokeObjectURL(url); } }); o.observe(document.body, { childList: true });
+}
+function bgFrame(g, W, H) {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1c130c'); gr.addColorStop(1, '#070504'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.75); rg.addColorStop(0, 'rgba(242,182,50,.28)'); rg.addColorStop(1, 'rgba(242,182,50,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#c9962a'; g.lineWidth = 6; g.strokeRect(24, 24, W - 48, H - 48); g.strokeStyle = 'rgba(242,182,50,.35)'; g.lineWidth = 2; g.strokeRect(40, 40, W - 80, H - 80);
+}
+const myNom = () => { try { return (MP && MP.me && MP.me.nom) || ''; } catch (e) { return ''; } };
+const who = () => myNom() || 'Un pilote';
+async function shareCard(n) {
+  const c = cardOf(n), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); bgFrame(g, W, H);
+  try { const lg = await loadImg('img/logo.webp'); g.drawImage(lg, W / 2 - 200, 60, 400, 196); } catch (e) {}
+  try { const ci = await loadImg(img(n, 1)); const ch = 800, cw = ch * ci.width / ci.height; g.shadowColor = 'rgba(242,182,50,.7)'; g.shadowBlur = 60; g.drawImage(ci, W / 2 - cw / 2, 290, cw, ch); g.shadowBlur = 0; } catch (e) {}
+  g.textAlign = 'center'; g.fillStyle = '#f6dc8c'; g.font = 'bold 62px Georgia, serif'; g.fillText(c.name || '', W / 2, 1170);
+  g.fillStyle = '#d8cbb4'; g.font = '34px Georgia, serif'; g.fillText(`${c.num ? c.num : 'N°' + pad(n)} · ${c.rar || ''}`, W / 2, 1222);
+  g.fillStyle = '#a8977a'; g.font = 'italic 30px Georgia, serif'; g.fillText(`${who()} l'a dans sa collection`, W / 2, 1275);
+  shareCanvas(cv, `biker-dogz-${typeof n === 'number' ? pad(n) : n}.jpg`, `${c.name} (${c.rar}) dans ma collection BIKER DOGZ !`);
+}
+async function shareRace(w, wins) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); bgFrame(g, W, H);
+  try { const lg = await loadImg('img/logo.webp'); g.drawImage(lg, W / 2 - 170, 56, 340, 167); } catch (e) {}
+  g.textAlign = 'center'; g.fillStyle = w === 0 ? '#f6dc8c' : '#e2a0a0'; g.font = 'bold 92px Georgia, serif'; g.fillText(w === 0 ? 'VICTOIRE' : 'DÉFAITE', W / 2, 320);
+  g.fillStyle = '#fff'; g.font = 'bold 64px Georgia, serif'; g.fillText(`${wins} – ${5 - wins}`, W / 2, 400);
+  const res = (MT && MT.res) || []; const y0 = 450, rh = 150;
+  for (let i = 0; i < res.length; i++) { const r = res[i], y = y0 + i * rh;
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(70, y, W - 140, rh - 14);
+    try { const a = await loadImg(img(r.a.n)), b = await loadImg(img(r.b.n)); g.drawImage(a, 86, y + 8, 90, 120); g.drawImage(b, W - 176, y + 8, 90, 120); } catch (e) {}
+    g.fillStyle = '#d8cbb4'; g.font = '28px Georgia, serif'; g.fillText(r.ev.nm, W / 2, y + 44);
+    g.font = 'bold 34px Georgia, serif'; g.fillStyle = r.w === 0 ? '#7dff9a' : '#fff'; g.textAlign = 'right'; g.fillText(fmtS(r.ta), W / 2 - 30, y + 100);
+    g.fillStyle = r.w === 1 ? '#ff8f8f' : '#fff'; g.textAlign = 'left'; g.fillText(fmtS(r.tb), W / 2 + 30, y + 100); g.textAlign = 'center'; g.fillStyle = '#a8977a'; g.fillText('vs', W / 2, y + 100); }
+  g.fillStyle = '#a8977a'; g.font = 'italic 30px Georgia, serif'; g.fillText(`Course de ${who()} sur BIKER DOGZ`, W / 2, H - 70);
+  shareCanvas(cv, 'biker-dogz-course.jpg', w === 0 ? `Victoire ${wins}-${5 - wins} sur BIKER DOGZ !` : 'Course BIKER DOGZ');
+}
+
+/* =========================================================
+   6. HISTOIRE DES CLANS
+   ========================================================= */
+const CH = ['Les origines', 'Le territoire', 'Les rivaux', 'L\'épreuve', 'Le bras droit', 'La légende'];
+const STORY = {
+  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Pas de chef, pas de loi : juste des Indian qui démarrent au premier coup de kick.',
+    'Leur territoire, ce sont les lignes droites brûlées par le soleil. Tequila, Rusty et Wild y font leurs premiers runs, phares éteints, pour apprendre à sentir la route.',
+    'Outlaw et Bandit ont longtemps roulé seuls. C\'est Rocket qui les a convaincus qu\'une meute file plus vite qu\'un loup solitaire.',
+    'Pour porter les couleurs du clan, il faut tenir tête à Thunder sur trois virages sans lâcher la poignée. Beaucoup ont essayé. Peu ont réussi.',
+    'Indiana et Vixen veillent sur la meute. Lui connaît chaque piste du désert, elle repère un piège à des kilomètres.',
+    'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne.'],
+  2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Harley-Davidson avancent en formation serrée, chrome contre chrome.',
+    'Ils tiennent les grandes avenues et les ponts d\'acier. Brutus, Diesel et Goliath gardent l\'entrée de la ville comme des sentinelles.',
+    'Valkyrie et Havoc ont fait du clan une machine de guerre sur bitume. Ici, chaque pilote connaît sa place dans la colonne.',
+    'Le baptême se fait sur la grande ligne droite : tenir l\'aspiration de Kaiser jusqu\'au bout, sans jamais le doubler. Le respect avant la vitesse.',
+    'Reine décide, Juggernaut exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
+    'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande.'],
+  3: ['Les American Staff ont grandi dans les orages. Leurs Buell rugissent quand le tonnerre éclate, comme pour lui répondre.',
+    'Leur terrain, ce sont les routes de crête balayées par le vent. Flint, Jett et Mako y apprennent à rouler quand le ciel se déchire.',
+    'Juno et Raptor ont fondé la tradition : on ne fuit pas la tempête, on court devant elle.',
+    'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et elle ne pardonne rien.',
+    'Tempest et Stratos sont les deux faces de l\'orage : l\'un frappe comme la foudre, l\'autre plane au-dessus de la mêlée.',
+    'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal.'],
+  4: ['Les Dobermann roulent en Ducati et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
+    'Ils règnent sur les cols en lacets, là où chaque virage se négocie au millimètre. Vesper, Nero et Dante y ont gravé leurs premières traces.',
+    'Tempra et Belladonna ont imposé leur règle : on ne gagne pas en criant, on gagne en sortant du virage avant les autres.',
+    'L\'épreuve d\'entrée est un seul virage, la nuit, devant Isolde. Elle juge la trajectoire, pas le chrono.',
+    'Seraph et Vortex sont les ombres du parrain. On ne les voit jamais arriver, on les voit seulement repartir.',
+    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati.'],
+  5: ['Les Bouledogues anglais roulent en Royal Enfield, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
+    'Leur domaine, ce sont les routes de campagne humides et les pavés des vieux bourgs. Puck, Wilbur et Hamish y paradent le dimanche.',
+    'Tilda et Rupert ont fondé le club dans l\'arrière-salle d\'un pub. Le règlement tient sur une seule ligne : on salue toujours son adversaire.',
+    'Pour obtenir l\'écusson, il faut boucler le tour du comté sous la pluie, sans une tache sur la veste. Prudence vérifie.',
+    'Wallace et Sterling sont les piliers du club : l\'un pour la stratégie, l\'autre pour le panache.',
+    'Kingsley a fait la course du siècle sans jamais froisser son nœud papillon. Depuis, c\'est lui qu\'on appelle le Roi de la lande.'],
+  6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Kawasaki filent comme des lames.',
+    'Ils gardent les routes de montagne entre les temples. Tankard, Bixby et Jagger y montent la garde au lever du soleil.',
+    'Kaida et Ayame ont transmis le code du clan : rester calme quand tout va trop vite.',
+    'L\'épreuve se court à l\'aube, entre les cerisiers. Dreadnought attend au dernier lacet : personne ne passe sans son accord.',
+    'Sovereign et Caldera, le souverain et le volcan. L\'un réfléchit, l\'autre explose, et ensemble ils ne perdent presque jamais.',
+    'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière.'],
+  7: ['Les Bergers allemands roulent en BMW avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
+    'Leur territoire, ce sont les autoroutes sans limite et les forêts noires. Falk, Ansel et Rurik y patrouillent à vitesse constante.',
+    'Greta et Volker ont écrit le premier carnet de route du clan. On y apprend tout, du pneu à la trajectoire.',
+    'L\'examen d\'entrée se passe devant Sigrid, chronomètre en main : trois tours identiques au dixième près.',
+    'Wotan et Reinhardt dirigent l\'escadron. Le premier trace la route, le second s\'assure que personne ne reste en arrière.',
+    'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ.'],
+  8: ['Les Huskys viennent du Grand Nord. Leurs Yamaha démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
+    'Ils tracent leurs pistes sur la glace et la neige. Kiska, Tundra et Aput y apprennent à glisser sans jamais tomber.',
+    'Iska et Aurore ont uni les meutes dispersées. Depuis, le clan court ensemble, comme un traîneau.',
+    'Pour rejoindre le clan, il faut traverser le lac gelé de nuit, guidé seulement par les étoiles. Boreal attend sur l\'autre rive.',
+    'Sval et Yukon sont les éclaireurs. Ils sentent la tempête arriver bien avant qu\'elle ne frappe.',
+    'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais.'],
+  9: ['Les Rottweilers roulent en Triumph au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
+    'Ils tiennent les quais du port et les rues qui vibrent la nuit. Zion, Solaro et Pimento y lancent les premières courses.',
+    'Selector et Amara ont fait du clan une famille. Ici, on court pour la musique autant que pour la victoire.',
+    'L\'épreuve se fait au son : finir la course avant la fin du morceau de Bassline. Pas une seconde de plus.',
+    'Majesty et Zuri, la force tranquille et l\'étincelle. Leur duo fait danser tout le port.',
+    'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter.'],
+  10: ['Les Shar-Peï roulent en CFMOTO, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
+    'Leur terrain, ce sont les toits, les marchés de nuit et les tunnels éclairés. Lian, Bao et Xun connaissent chaque raccourci.',
+    'Nuo et Shen ont mis de l\'ordre dans les bandes rivales. Le clan a une seule règle : rester ensemble.',
+    'Pour être accepté, il faut traverser le marché de nuit en pleine heure d\'affluence sans toucher un seul étal. Su observe depuis les toits.',
+    'Mo et Wei sont les deux mains du clan : l\'une protège, l\'autre frappe.',
+    'Jun parle peu et roule vite. Dans toute la ville, on dit qu\'il est la seule légende à n\'avoir jamais été rattrapée.'],
+};
+function storyModal(cl) {
+  const R = st.route || {}; const S = STORY[cl] || [];
+  mk(box(`📖 L'histoire des ${esc(CLANS[cl].nm)}`, `Clan ${pad(cl)} · chaque étape gagnée de la Route débloque un chapitre`, `<div class="story" style="--cc:${CLANS[cl].c}"><img class="sme" src="img/m${cl}.webp" alt="">
+    ${S.map((t, i) => { const ok = R[rKey(cl, i)]; return `<article class="${ok ? '' : 'lock'}"><h3><span>${i + 1}</span>${CH[i]}</h3>${ok ? `<p>${esc(t)}</p>` : `<p class="note">🔒 Gagne l'étape ${i + 1}${i === 5 ? ' (boss)' : ''} pour lire ce chapitre.</p>`}</article>`; }).join('')}</div>`));
+}
+
+/* =========================================================
+   7. MODE DRAFT
+   ========================================================= */
+function draftGo() {
+  const pool = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n));
+  if (pool.length < 8) { toast('Il te faut au moins 8 pilotes de clan pour un Draft'); return; }
+  const team = []; let round = 0, offer = [];
+  const m = mk('', 'draft');
+  const deal = () => { const left = pool.filter(c => !team.includes(c.n)); offer = left.sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.n); };
+  const draw = () => {
+    m.innerHTML = box(`🎴 Draft · pioche ${round + 1}/5`, 'Choisis 1 pilote parmi 3. Tous les pilotes roulent en ★1, l\'ordinateur pioche à égalité.', `
+      <div class="dteam">${[0, 1, 2, 3, 4].map(i => team[i] !== undefined ? `<img src="${img(team[i])}" alt="">` : '<span></span>').join('')}</div>
+      <div class="doffer">${offer.map(n => `<button data-d="${n}"><img src="${img(n, 1)}" alt=""><b>${nm(n)}</b><small style="color:${RCOL[byId[n].rar]}">${byId[n].rar}</small><small>P${byId[n].P} V${byId[n].V} D${byId[n].D} I${byId[n].I} M${byId[n].M}</small></button>`).join('')}</div>`);
+    m.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { team.push(+b.dataset.d); sfx('flip'); round++;
+      if (round < 5) { deal(); draw(); return; }
+      m.remove();
+      const used = new Set(team), opp = team.map(n => { const r = byId[n].rar; const c = CARDS.filter(x => x.n >= 1 && x.n <= 200 && x.rar === r && !used.has(x.n)).sort(() => Math.random() - 0.5)[0]; used.add(c.n); return c.n; });
+      startMatch(team.slice(), { cl: byId[opp[0]].cl, team: opp, lv: 1 }, { kind: 'draft', lvl: 'run', flat: 1 }); });
+  };
+  deal(); draw();
+}
+
+/* =========================================================
+   8. HISTORIQUE DES COURSES
+   ========================================================= */
+const KIND = { free: 'Course libre', route: 'Route des Clans', boss: 'Boss du jour', ami: 'Défi ami', draft: 'Draft', tuto: 'Tutoriel' };
+P.histPush = (w, wins) => {
+  try { if (!MT || !MT.res || !MCTX || MCTX.kind === 'tuto') return;
+    st.hist = st.hist || [];
+    st.hist.unshift({ t: Date.now(), k: MCTX.kind, l: MCTX.lvl || '', pm: MCTX.pilot ? 1 : 0, w, s: wins, cl: MT.oppCl || 0, r: MT.res.map(x => [x.ev.id, x.a.n, x.a.lv || 1, x.b.n, x.b.lv || 1, Math.round(x.ta * 100), Math.round(x.tb * 100)]) });
+    st.hist.length = Math.min(st.hist.length, 20);
+    if (MCTX.kind === 'draft' && w === 0) st.draftW = (st.draftW || 0) + 1;
+    save();
+  } catch (e) {}
+};
+function histModal() {
+  const H = st.hist || [], EV = {}; RACE.EVENTS.forEach(e => EV[e.id] = e.nm);
+  const m = mk(box('🕘 Historique des courses', H.length ? `Tes ${H.length} dernière${H.length > 1 ? 's' : ''} course${H.length > 1 ? 's' : ''}` : 'Aucune course enregistrée pour l\'instant', `<div class="hist">${H.map((h, i) => {
+    const d = new Date(h.t), when = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `<details class="${h.w === 0 ? 'win' : 'loss'}"><summary><b>${h.w === 0 ? 'Victoire' : 'Défaite'} ${h.s}–${5 - h.s}</b><span>${KIND[h.k] || h.k}${h.pm ? ' · Pilote' : ''}</span><small>${when}</small>${h.cl ? `<img src="img/m${h.cl}.webp" alt="">` : ''}</summary>
+      <ol>${h.r.map(r => `<li class="${r[5] <= r[6] ? 'w' : 'l'}"><img src="${img(r[1])}" alt=""><div><em>${esc(EV[r[0]] || r[0])}</em><span><b>${fmtS(r[5] / 100)}</b> vs ${fmtS(r[6] / 100)}</span><small>${nm(r[1])}${r[2] > 1 ? ' ★' + r[2] : ''} contre ${nm(r[3])}${r[4] > 1 ? ' ★' + r[4] : ''}</small></div><img src="${img(r[3])}" alt=""></li>`).join('')}</ol></details>`; }).join('')}</div>`, 1));
+  return m;
+}
+
+/* =========================================================
+   9. AIDE DE JEU SUR TABLE (partie avec les vraies cartes)
+   ========================================================= */
+const TK = 'bd_table';
+let TB = null; try { TB = JSON.parse(localStorage.getItem(TK) || 'null'); } catch (e) { TB = null; }
+const tsave = () => { try { localStorage.setItem(TK, JSON.stringify(TB)); } catch (e) {} };
+const tnew = () => ({ ph: 'setup', mode: 'normal', libre: 0, p: [{ nom: myNom() || 'Joueur 1', cl: 1, pick: [] }, { nom: 'Joueur 2', cl: 2, pick: [] }], cur: 0, turn: 1, log: [] });
+const need = () => TB.mode === 'rapide' ? 3 : 5;
+const ultFor = cl => cl >= 6 ? QUEEN : 0;
+const allowed = (pl, n) => { const c = byId[n]; if (!c) return false; if (TB.libre) { const t = pl.pick.map(x => byId[x]); if (c.rar === 'Légendaire' || isUlt(n)) { if (t.some(x => x.rar === 'Légendaire' || isUlt(x.n))) return false; } if (c.rar === 'Ultra Rare' && t.filter(x => x.rar === 'Ultra Rare').length >= 2) return false; } return true; };
+function viewTable() {
+  if (!TB) TB = tnew();
+  if (TB.ph === 'setup') return tSetup();
+  return tPlay();
+}
+function tSetup() {
+  const pl = TB.p[TB.cur], N = need(), other = TB.p[1 - TB.cur];
+  const L = clanCards(pl.cl).concat([byId[ultFor(pl.cl)]]).filter(Boolean);
+  $('#main').innerHTML = `<section class="view tbl">
+    <div class="thd"><button class="chip" id="tBack">‹ Garage</button><h1>🎲 Aide de jeu</h1><button class="chip" id="tRules">📘 Règles</button></div>
+    <p class="note">Pour jouer avec les vraies cartes : l'appli compte les PV, la recharge des capacités, les tours et lance les dés.</p>
+    <div class="seg"><button data-md="normal" aria-pressed="${TB.mode === 'normal'}">Partie normale <small>5 pilotes · 3 en piste</small></button><button data-md="rapide" aria-pressed="${TB.mode === 'rapide'}">Partie rapide <small>3 pilotes, sans stand</small></button></div>
+    <label class="tlib"><input type="checkbox" id="tLib" ${TB.libre ? 'checked' : ''}> Variante libre (clans mélangés, max 1 Légendaire/Ultime et 2 Ultra Rares)</label>
+    <div class="seg tpl">${TB.p.map((p, i) => `<button data-pl="${i}" aria-pressed="${TB.cur === i}"><b>${esc(p.nom)}</b><small>${p.pick.length}/${N} pilotes</small></button>`).join('')}</div>
+    <div class="tname"><input id="tNom" maxlength="20" value="${esc(pl.nom)}" aria-label="Nom du joueur"></div>
+    <div class="cclans tcl">${CLS.map(cl => `<button data-cl="${cl}" aria-pressed="${pl.cl === cl}" style="--cc:${CLANS[cl].c}" ${!TB.libre && other.pick.length && clanOf(other.pick.find(n => n !== 0 && n !== QUEEN)) === cl ? 'disabled' : ''}><img src="img/m${cl}.webp" alt=""><small>${esc(CLANS[cl].nm)}</small></button>`).join('')}</div>
+    <div class="tsel">${[...Array(N)].map((_, i) => { const n = pl.pick[i]; return `<button data-un="${i}" class="${n !== undefined ? 'on' : ''}">${n !== undefined ? `<img src="${img(n)}" alt="">` : ''}<small>${i < 3 ? 'Piste' : 'Stand'} ${i < 3 ? i + 1 : i - 2}</small></button>`; }).join('')}</div>
+    <div class="grid tgrid">${L.map(c => { const on = pl.pick.includes(c.n); return `<button class="tc ${on ? 'on' : ''}" data-tp="${c.n}" ${!on && (pl.pick.length >= N || !allowed(pl, c.n)) ? 'disabled' : ''}><img src="${img(c.n)}" alt="" loading="lazy"><span>${esc(c.name)}</span></button>`; }).join('')}</div>
+    <div class="acts" style="justify-content:center"><button class="btn red" id="tGo" ${TB.p.every(p => p.pick.length === N) ? '' : 'disabled'}>Commencer la partie</button><button class="btn ghost" id="tRaz">Réinitialiser</button></div>
+  </section>`;
+  const re = () => { tsave(); tSetup(); };
+  $('#tBack').onclick = () => route('garage'); $('#tRules').onclick = rulesModal;
+  $('#main').querySelectorAll('[data-md]').forEach(b => b.onclick = () => { TB.mode = b.dataset.md; TB.p.forEach(p => p.pick = p.pick.slice(0, need())); re(); });
+  $('#tLib').onchange = e => { TB.libre = e.target.checked ? 1 : 0; TB.p.forEach(p => p.pick = []); re(); };
+  $('#main').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { TB.cur = +b.dataset.pl; re(); });
+  $('#tNom').onchange = e => { pl.nom = e.target.value.trim() || ('Joueur ' + (TB.cur + 1)); re(); };
+  $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { pl.cl = +b.dataset.cl; if (!TB.libre) pl.pick = []; re(); });
+  $('#main').querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const n = +b.dataset.tp, i = pl.pick.indexOf(n); if (i >= 0) pl.pick.splice(i, 1); else if (pl.pick.length < need()) pl.pick.push(n); sfx('flip'); re(); });
+  $('#main').querySelectorAll('[data-un]').forEach(b => b.onclick = () => { const i = +b.dataset.un; if (pl.pick[i] !== undefined) { pl.pick.splice(i, 1); re(); } });
+  $('#tRaz').onclick = () => { TB = tnew(); re(); };
+  $('#tGo').onclick = () => { const N = need();
+    TB.t = TB.p.map(p => p.pick.map((n, i) => ({ n, pv: 100, cd: 0, used: 0, ko: 0, at: i < 3 ? 'piste' : 'stand' })));
+    TB.ph = 'play'; TB.turn = 1; TB.log = []; TB.done = null; tsave(); sfx('rev'); tPlay(); };
+}
+function tAb(n) { const ab = AB[n] || {}; return ab; }
+function tRecharge(n) { const ab = tAb(n), c = byId[n]; if (ab.passive) return null; if (ab.once) return 'once'; if (ab.cd) return ab.cd; return waitFor(c.M); }
+function tCheckEnd() {
+  const out = TB.t.map(team => team.every(x => x.ko));
+  if (out[0] || out[1]) { TB.done = { w: out[0] && out[1] ? -1 : out[0] ? 1 : 0, why: 'K.-O.' }; return; }
+}
+function tPlay() {
+  const T = TB.t, piste = T.map(team => team.filter(x => x.at === 'piste'));
+  const order = piste.flatMap((team, k) => team.filter(x => !x.ko).map(x => ({ x, k, c: byId[x.n] }))).sort((a, b) => b.c.V - a.c.V || b.c.I - a.c.I);
+  const pvTot = k => T[k].reduce((a, x) => a + (x.ko ? 0 : x.pv), 0);
+  const tile = (x, k, i) => { const c = byId[x.n], rc = tRecharge(x.n), ab = tAb(x.n);
+    const capState = rc === null ? '<span class="tcap auto">Capacité automatique</span>' : rc === 'once' ? (x.used ? '<span class="tcap off">Capacité utilisée</span>' : `<button class="tcap" data-cap="${k}:${i}">Capacité (1 fois)</button>`) : x.cd > 0 ? `<span class="tcap off">Dispo au tour ${TB.turn + x.cd}</span>` : `<button class="tcap" data-cap="${k}:${i}">Utiliser la capacité</button>`;
+    return `<div class="tt ${x.ko ? 'ko' : ''}" data-k="${k}" data-i="${i}"><img src="${img(x.n)}" alt="" data-zoom="${x.n}"><div class="tti"><b>${esc(c.name)}</b><small>P${c.P} V${c.V} D${c.D} I${c.I} M${c.M}</small>
+      <div class="pvb"><i style="width:${x.pv}%;background:${x.pv > 50 ? '#3fcf6a' : x.pv > 25 ? '#f2b632' : '#e34b4b'}"></i><span>${x.ko ? 'K.-O.' : x.pv + ' PV'}</span></div>
+      ${x.ko ? (T[k].some(y => y.at === 'stand' && !y.ko) ? `<button class="chip sub" data-rep="${k}:${i}">Remplacer par un pilote du stand</button>` : '') : `<div class="pvbtn">${[-10, -5, -1, 1, 5, 10].map(v => `<button data-pv="${k}:${i}:${v}">${v > 0 ? '+' : ''}${v}</button>`).join('')}<button data-pvx="${k}:${i}">±…</button></div>${capState}`}
+      <details class="abd"><summary>${esc(c.ab || 'Capacité')}</summary><p>${esc(c.txt || '')}</p></details></div></div>`; };
+  const stand = k => T[k].map((x, i) => ({ x, i })).filter(o => o.x.at === 'stand');
+  $('#main').innerHTML = `<section class="view tbl play">
+    <div class="thd"><button class="chip" id="tBack">‹ Garage</button><h1>Tour <b>${TB.turn}</b><small>/20</small></h1><button class="chip" id="tRules">📘 Règles</button></div>
+    ${TB.done ? `<div class="tend"><h2>${TB.done.w < 0 ? 'Match nul' : '🏆 ' + esc(TB.p[TB.done.w].nom) + ' gagne !'}</h2><p class="note">${TB.done.why}</p><div class="acts" style="justify-content:center"><button class="btn red" id="tAgain">Revanche (mêmes équipes)</button><button class="btn ghost" id="tNew">Nouvelle partie</button></div></div>` : ''}
+    <div class="torder"><small>Ordre de jeu (Vitesse imprimée)</small><div>${order.map((o, j) => `<span class="p${o.k}"><em>${j + 1}</em>${esc(o.c.name)} <small>${o.c.V}</small></span>`).join('')}</div></div>
+    <div class="tcols">${[0, 1].map(k => `<div class="tcol p${k}"><h3>${esc(TB.p[k].nom)} <small>${pvTot(k)} PV au total</small></h3>${T[k].map((x, i) => x.at === 'piste' ? tile(x, k, i) : '').join('')}
+      ${stand(k).length ? `<div class="tstand"><small>Au stand</small>${stand(k).map(o => `<span class="${o.x.ko ? 'ko' : ''}">${o.x.ko ? 'K.-O.' : '🂠 Caché'}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>
+    <div class="ttools"><button class="btn" id="tDice">🎲 Dé 1-100</button><button class="btn" id="tDmg">⚔️ Attaque</button><button class="btn red" id="tNext" ${TB.done ? 'disabled' : ''}>Tour suivant ▸</button></div>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="tUndo" ${TB.log.length ? '' : 'disabled'}>↶ Annuler la dernière action</button><button class="btn ghost" id="tQuit">Abandonner la partie</button></div>
+  </section>`;
+  const snap = () => { TB.log.push(JSON.stringify({ t: TB.t, turn: TB.turn, done: TB.done })); if (TB.log.length > 30) TB.log.shift(); };
+  const re = () => { tCheckEnd(); tsave(); tPlay(); };
+  const setPv = (k, i, v) => { const x = T[k][i]; snap(); x.pv = Math.max(0, Math.min(100, x.pv + v)); if (x.pv === 0) { x.ko = 1; sfx('ko'); } else sfx('hit'); re(); };
+  $('#tBack').onclick = () => route('garage'); $('#tRules').onclick = rulesModal;
+  $('#main').querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const [k, i, v] = b.dataset.pv.split(':').map(Number); setPv(k, i, v); });
+  $('#main').querySelectorAll('[data-pvx]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.pvx.split(':').map(Number); const v = prompt('Points de vie à retirer (nombre) ou à ajouter (+nombre) :', '');
+    if (v === null || v.trim() === '') return; const s = v.trim(), num = parseInt(s.replace('+', ''), 10); if (isNaN(num)) return; setPv(k, i, s.startsWith('+') ? num : -Math.abs(num)); });
+  $('#main').querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.cap.split(':').map(Number), x = T[k][i], rc = tRecharge(x.n); snap(); if (rc === 'once') x.used = 1; else x.cd = rc + 1; sfx('ab'); re(); });
+  $('#main').querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.rep.split(':').map(Number); const S = stand(k).filter(o => !o.x.ko);
+    const m = mk(box('Qui entre en piste ?', 'Le pilote du stand arrive avec 100 PV', `<div class="doffer">${S.map(o => `<button data-sw="${o.i}"><img src="${img(o.x.n)}" alt=""><b>${nm(o.x.n)}</b></button>`).join('')}</div>`));
+    m.querySelectorAll('[data-sw]').forEach(c => c.onclick = () => { snap(); const j = +c.dataset.sw; T[k][j].at = 'piste'; T[k][j].pv = 100; T[k][i].at = 'out'; m.remove(); sfx('rev'); re(); }); });
+  $('#main').querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => cardModal(+im.dataset.zoom));
+  $('#tNext').onclick = () => { snap(); TB.t.forEach(team => team.forEach(x => { if (x.cd > 0) x.cd--; }));
+    if (TB.turn >= 20) { const a = pvTot(0) + stand(0).reduce((s, o) => s + (o.x.ko ? 0 : o.x.pv), 0), b = pvTot(1) + stand(1).reduce((s, o) => s + (o.x.ko ? 0 : o.x.pv), 0);
+      TB.done = { w: a === b ? -1 : a > b ? 0 : 1, why: `Fin des 20 tours · ${a} PV contre ${b} PV (piste + stand)` }; }
+    else TB.turn++; sfx('rev'); re(); };
+  $('#tUndo').onclick = () => { const L = TB.log.pop(); if (!L) return; const o = JSON.parse(L); TB.t = o.t; TB.turn = o.turn; TB.done = o.done; tsave(); tPlay(); };
+  $('#tQuit').onclick = () => { if ($('#tQuit').dataset.c) { TB.ph = 'setup'; tsave(); tSetup(); } else { $('#tQuit').dataset.c = 1; $('#tQuit').textContent = 'Confirmer l\'abandon'; } };
+  const ag = $('#tAgain'); if (ag) ag.onclick = () => { TB.t = TB.p.map(p => p.pick.map((n, i) => ({ n, pv: 100, cd: 0, used: 0, ko: 0, at: i < 3 ? 'piste' : 'stand' }))); TB.turn = 1; TB.done = null; TB.log = []; tsave(); tPlay(); };
+  const nw = $('#tNew'); if (nw) nw.onclick = () => { TB.ph = 'setup'; TB.p.forEach(p => p.pick = []); tsave(); tSetup(); };
+  $('#tDice').onclick = diceModal;
+  $('#tDmg').onclick = () => dmgModal(setPv);
+}
+function diceModal() {
+  const m = mk(box('🎲 Dé 1 à 100', 'Comme les 2 dés à 10 faces : si le résultat est inférieur ou égal à la chance, l\'effet réussit', `<div class="dice"><b id="dv">?</b></div><label class="dch">Chance de réussite : <input id="dCh" type="number" min="0" max="100" placeholder="%"></label><p class="note" id="dRes"></p><div class="acts"><button class="btn red" id="dRoll">Lancer</button></div>`));
+  m.querySelector('#dRoll').onclick = () => { const el = m.querySelector('#dv'); let k = 0; sfx('flip');
+    const it = setInterval(() => { el.textContent = 1 + Math.floor(Math.random() * 100); if (++k > 12) { clearInterval(it); const v = 1 + Math.floor(Math.random() * 100); el.textContent = v; const ch = parseInt(m.querySelector('#dCh').value, 10);
+      m.querySelector('#dRes').innerHTML = isNaN(ch) ? '' : v <= ch ? `<b style="color:#7dff9a">Réussi</b> (${v} ≤ ${ch})` : `<b style="color:#ff8f8f">Raté</b> (${v} > ${ch})`; sfx(v <= ch ? 'crit' : 'miss'); } }, 55); };
+}
+function dmgModal(setPv) {
+  const T = TB.t, live = k => T[k].map((x, i) => ({ x, i, k })).filter(o => o.x.at === 'piste' && !o.x.ko);
+  let A = null, D = null; const m = mk('', 'dmg');
+  const draw = () => {
+    const a = A && byId[A.x.n], d = D && byId[D.x.n];
+    const base = a && d ? Math.max(5, Math.round(10 + (a.P - d.D) / 5 + 1e-9)) : null, crit = a ? Math.max(0, Math.round((a.I - 60) / 2)) : null;
+    m.innerHTML = box('⚔️ Attaque de base', 'Dégâts = 10 + (Puissance − Défense) ÷ 5, minimum 5 · critique : (Instinct − 60) ÷ 2 %', `
+      <p class="note">1. Qui attaque ?</p><div class="pick2">${[0, 1].flatMap(k => live(k)).map(o => `<button data-a="${o.k}:${o.i}" class="p${o.k} ${A && A.k === o.k && A.i === o.i ? 'on' : ''}"><img src="${img(o.x.n)}" alt=""><small>${nm(o.x.n)}</small></button>`).join('')}</div>
+      ${A ? `<p class="note">2. Quelle cible ?</p><div class="pick2">${live(1 - A.k).map(o => `<button data-t="${o.k}:${o.i}" class="p${o.k} ${D && D.k === o.k && D.i === o.i ? 'on' : ''}"><img src="${img(o.x.n)}" alt=""><small>${nm(o.x.n)} · ${o.x.pv} PV</small></button>`).join('')}</div>` : ''}
+      ${base !== null ? `<div class="dmgr"><span>Dégâts normaux <b>${base}</b></span><span>Critique (${crit} %) <b>${Math.round(base * 1.5)}</b></span></div>
+        <p class="note" id="cRes"></p>
+        <div class="acts"><button class="btn red" id="hRoll">🎲 Lancer pour le critique et appliquer</button><button class="btn" id="hN">Appliquer ${base}</button><button class="btn" id="hC">Appliquer ${Math.round(base * 1.5)} (critique)</button></div>` : ''}`);
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.a.split(':').map(Number); A = { k, i, x: T[k][i] }; D = null; draw(); });
+    m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.t.split(':').map(Number); D = { k, i, x: T[k][i] }; draw(); });
+    const ap = v => { m.remove(); setPv(D.k, D.i, -v); toast(`${nm(D.x.n)} perd ${v} PV`); };
+    const hN = m.querySelector('#hN'); if (hN) { hN.onclick = () => ap(base); m.querySelector('#hC').onclick = () => ap(Math.round(base * 1.5));
+      m.querySelector('#hRoll').onclick = () => { const v = 1 + Math.floor(Math.random() * 100), ok = v <= crit; m.querySelector('#cRes').innerHTML = `Dé : <b>${v}</b> · ${ok ? '<b style="color:#7dff9a">COUP CRITIQUE !</b>' : 'pas de critique'}`; sfx(ok ? 'crit' : 'hit'); setTimeout(() => ap(ok ? Math.round(base * 1.5) : base), 900); }; }
+  };
+  draw();
+}
+function rulesModal() {
+  mk(box('📘 Règles en bref', 'Livret de règles v1 · le texte d\'une carte l\'emporte toujours sur le livret', `<div class="rules">
+    <h3>Mise en place</h3><p>Chaque joueur choisit un clan différent et 5 pilotes de ce clan : 3 en piste face visible, 2 au stand face cachée. Tous commencent à 100 PV (jamais plus). The King joue avec les clans 001 à 005, The Queen avec les clans 006 à 010.</p>
+    <h3>Un tour</h3><p>Tous les pilotes en piste jouent par Vitesse décroissante (bonus et malus compris ; égalité : le plus fort en Instinct, puis un dé). Chacun fait UNE action : une attaque de base sur un adversaire en piste, ou sa capacité spéciale si elle est disponible.</p>
+    <h3>Recharge de la capacité</h3><p>Maîtrise 90+ : 1 tour d'attente · 80 à 89 : 2 tours · 79 et moins : 3 tours. Si la carte donne sa propre limite, c'est la carte qui compte. Les capacités « Lorsque… », « Si… est mis K.-O. », « La première fois que… » se déclenchent seules.</p>
+    <h3>Dégâts</h3><p>Attaque de base : 10 + (Puissance − Défense de la cible) ÷ 5, arrondi, minimum 5. Coup critique : (Instinct − 60) ÷ 2 % de chance, dégâts × 1,5. Les dégâts écrits sur une carte sont fixes : pas de Défense, pas de critique.</p>
+    <h3>Tirages</h3><p>Pour toute chance en %, lance les 2 dés à 10 faces (dizaines + unités, 00 = 100) : réussi si le résultat est inférieur ou égal à la chance.</p>
+    <h3>K.-O. et fin</h3><p>À 0 PV, le pilote quitte la piste ; en fin de tour, il est remplacé par un pilote du stand (100 PV). On gagne quand les 5 pilotes adverses sont K.-O. Après 20 tours, le plus haut total de PV restants (piste + stand) l'emporte.</p>
+    <h3>Effets</h3><p>« Pendant 2 tours » = le tour où l'effet est lancé et le suivant. Des capacités différentes se cumulent, la même relancée repart simplement. Une statistique ne descend jamais sous 1.</p></div>`, 1));
+}
+P.views = { table: viewTable };
+
+/* =========================================================
+   HOOKS appelés par app.js
+   ========================================================= */
+P.garageHook = () => {
+  const anchor = $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
+  const row = document.createElement('div'); row.className = 'erow plusrow';
+  const todo = clanTodo().length;
+  row.innerHTML = `<button class="eb" id="pTable"><span class="pic">🎲</span><b>Aide de jeu</b><span>Partie avec les vraies cartes</span></button>
+    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Sol, murs, néons, posters</span></button>
+    <button class="eb" id="pPhys"><span class="pic">📦</span><b>Collection en vrai</b><span>${Object.keys(st.phys || {}).length} carte${Object.keys(st.phys || {}).length > 1 ? 's' : ''} cochée${Object.keys(st.phys || {}).length > 1 ? 's' : ''}</span></button>
+    ${todo ? `<button class="eb hot" id="pClan"><span class="pic">🏆</span><b>Clan complet !</b><span>Récompense à réclamer</span><em class="badge">${todo}</em></button>` : ''}`;
+  anchor.insertAdjacentElement('afterend', row);
+  $('#pTable').onclick = () => route('table'); $('#pDeco').onclick = decoModal; $('#pPhys').onclick = () => physModal();
+  const pc = $('#pClan'); if (pc) pc.onclick = () => { route('collection'); };
+};
+P.collHook = () => {
+  const sec = $('#main section'); if (!sec) return;
+  const todo = clanTodo(), done = Object.keys(st.clanW || {}).map(Number);
+  const box2 = document.createElement('div'); box2.className = 'clanrw';
+  box2.innerHTML = `${todo.map(cl => `<div class="crw hot" style="--cc:${CLANS[cl].c}"><img src="img/m${cl}.webp" alt=""><div><b>Clan ${esc(CLANS[cl].nm)} complet !</b><span>+2 boosters · +100 points · cadre · emblème du garage</span></div><button class="btn red sm" data-claim="${cl}">Réclamer</button></div>`).join('')}
+    <div class="crw"><span class="pic">🏅</span><div><b>Clans complétés : ${done.length}/10</b><span>Réunis les 20 pilotes d'un clan pour gagner sa récompense</span></div><button class="btn ghost sm" id="cPhys">📦 En vrai</button></div>`;
+  const h = sec.querySelector('h1, .hero, .chead'); (h ? h : sec.firstElementChild).insertAdjacentElement('afterend', box2);
+  box2.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { claimClan(+b.dataset.claim); viewCollection(); });
+  $('#cPhys').onclick = () => physModal();
+};
+P.cardHook = (m, n) => {
+  const info = m.querySelector('.info'); if (!info) return;
+  const bar = document.createElement('div'); bar.className = 'plusbar';
+  const isClan = typeof n === 'number';
+  bar.innerHTML = `${owned(n) ? '<button class="chip" data-sh="1">📤 Partager</button>' : ''}${isClan ? `<button class="chip phb ${phys(n) ? 'on' : ''}" data-phy="1">📦 ${phys(n) ? `En vrai ✔${phys(n) > 1 ? ' ×' + phys(n) : ''}` : 'Je l\'ai en vrai ?'}</button>` : ''}<div class="rrw"></div>`;
+  const sub = info.querySelector('.sub'); (sub || info.firstElementChild).insertAdjacentElement('afterend', bar);
+  const sh = bar.querySelector('[data-sh]'); if (sh) sh.onclick = () => shareCard(n);
+  const ph = bar.querySelector('[data-phy]'); if (ph) ph.onclick = () => { physSet(n, phys(n) ? 0 : 1); ph.classList.toggle('on', !!phys(n)); ph.textContent = phys(n) ? '📦 En vrai ✔' : '📦 Je l\'ai en vrai ?'; sfx('flip'); };
+  if (isClan || isHom(n)) rareLine(bar.querySelector('.rrw'), n);
+};
+P.combatHook = () => {
+  if (pendingRoute) return;
+  const sec = $('#main section'); if (!sec) return;
+  const anchor = sec.querySelector('.bossd') || sec.querySelector('.pmode'); if (!anchor) return;
+  const d = document.createElement('div'); d.className = 'erow plusrow';
+  d.innerHTML = `<button class="eb" id="pDraft"><span class="pic">🎴</span><b>Mode Draft</b><span>5 pilotes piochés au hasard · tout le monde en ★1${st.draftW ? ' · ' + st.draftW + ' victoire' + (st.draftW > 1 ? 's' : '') : ''}</span></button>
+    <button class="eb" id="pHist"><span class="pic">🕘</span><b>Historique</b><span>${(st.hist || []).length} course${(st.hist || []).length > 1 ? 's' : ''} enregistrée${(st.hist || []).length > 1 ? 's' : ''}</span></button>`;
+  anchor.insertAdjacentElement('afterend', d);
+  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal;
+};
+P.routeHook = () => {
+  $('#main').querySelectorAll('.rcl').forEach(a => { const b0 = a.querySelector('[data-r]'); if (!b0) return; const cl = +b0.dataset.r, R = st.route || {};
+    const n = [0, 1, 2, 3, 4, 5].filter(i => R[rKey(cl, i)]).length; const f = a.querySelector('footer'); if (!f) return;
+    const b = document.createElement('button'); b.className = 'chip story-b'; b.innerHTML = `📖 Histoire <small>${n}/6</small>`; b.onclick = e => { e.stopPropagation(); storyModal(cl); }; f.insertAdjacentElement('beforebegin', b); });
+};
+P.endHook = (e, w, wins) => {
+  const acts = e.querySelector('#eActs'); if (!acts) return;
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = '📤 Partager'; b.onclick = () => shareRace(w, wins); acts.appendChild(b);
+  if (MCTX && MCTX.kind === 'draft') { const r = e.querySelector('#eR'); if (r) { r.textContent = 'Nouveau Draft'; r.onclick = () => { const ar = $('#arena'); if (ar) ar.remove(); MT = null; route('combat'); draftGo(); }; } }
+};
 })();
 
 boot();
