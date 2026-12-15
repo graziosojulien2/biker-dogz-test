@@ -789,6 +789,83 @@ function g3dMake(el, riders, posters, lv, hr) {
   try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, deco: (window.PLUS && PLUS.deco()) || {}, sprite: n => sideImg(n), onPick: n => { sfx('tap'); cardModal(n); } }); }
   catch (x) { G3 = null; el.remove(); }
 }
+/* =========================================================
+   GARAGE ILLUSTRÉ (décor jour / crépuscule / nuit)
+   ========================================================= */
+const GX = { tm: 0, sel: null };
+const gxHour = () => { if (window.GX_T) return window.GX_T; const h = new Date().getHours(); return h >= 7 && h < 17 ? 'jour' : (h >= 17 && h < 21) || h === 6 ? 'crepuscule' : 'nuit'; };
+const GXPL = [[0.188, 0.282], [0.499, 0.268], [0.807, 0.282]]; // centre x, largeur des plateaux
+const GXFR = [[0.304, 0.412], [0.443, 0.554], [0.585, 0.697]]; // cadres du mur (x début, x fin)
+const gxRiderOk = n => n !== COLLECTOR && !isHom(n) && (n <= 200 || n === QUEEN) && owned(n);
+function gxTeam() {
+  let t = ((st.teams && st.teams.race) || []).filter(gxRiderOk);
+  if (t.length < 5) { const more = ownedSet().map(nk).filter(n => gxRiderOk(n) && !t.includes(n)).sort((a, b) => rk(b) - rk(a)); t = t.concat(more).slice(0, 5); }
+  const o = (st.garOrder || []).filter(n => t.includes(n));
+  return o.concat(t.filter(n => !o.includes(n))).slice(0, 5);
+}
+function gxNext(lv) { return lv < 5 ? 'Niv. 5 : lampe d\'atelier' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : trophées' : lv < 20 ? 'Niv. 20 : moto de collection' : lv < 30 ? 'Niv. 30 : tapis rouge' : 'Garage complet'; }
+const gxCup = s => `<svg viewBox="0 0 40 50" style="height:${s}%"><defs><linearGradient id="gxg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".45" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs><path d="M8 4h24v10c0 9-5 15-12 15S8 23 8 14z" fill="url(#gxg)"/><path d="M8 8H3c0 6 3 9 6 9M32 8h5c0 6-3 9-6 9" fill="none" stroke="url(#gxg)" stroke-width="2.4"/><rect x="17" y="29" width="6" height="8" fill="url(#gxg)"/><rect x="10" y="37" width="20" height="5" rx="1" fill="url(#gxg)"/><rect x="7" y="42" width="26" height="6" rx="1.5" fill="#2a1d0c"/></svg>`;
+function gxHTML(lv) {
+  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, team = gxTeam(), on3 = team.slice(0, 3), subs = team.slice(3, 5);
+  const posters = ((window.PLUS && PLUS.posters()) || ownedSet().map(nk).filter(n => n <= 200 || n === QUEEN).sort((a, b) => rk(b) - rk(a))).filter(n => !isHom(n)).slice(0, 3);
+  const nc = D.neon || (lv >= 10 ? '#ff2e88' : null);
+  const seen = st.honSeen || [];
+  const hon = HIDS.map((h, i) => { const o = owned(h), c = cardOf(h) || {}, nums = o ? homNums(h).slice().sort((a, b) => a - b) : [];
+    return `<button class="gxhf ${o ? 'on' : ''} ${o && !seen.includes(h) ? 'new' : ''}" data-hon="${h}" aria-label="${o ? esc(c.name) : 'Carte Hommage à découvrir'}" style="--i:${i}">${o ? `<img src="${img(h, 1)}" alt="">` : '<span>?</span>'}<small>${o ? esc(c.name || '') + (nums.length ? ` · ${nums[0]}/10` : '') : '???'}</small></button>`; }).join('');
+  const names = ['jour', 'crepuscule', 'nuit'], lab = { jour: ['☀️', 'Jour'], crepuscule: ['🌇', 'Crépuscule'], nuit: ['🌙', 'Nuit'] }[T];
+  return `<div class="gx t-${T} ${D.amb ? 'amb-' + D.amb : ''}" id="gx">
+    <div class="gxs" id="gxs"><div class="gxw" id="gxw" style="background-image:url(img/garage/${T}.webp)">
+      ${T === 'jour' ? `<div class="gxdust">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${3 + (i * 23) % 26}%;--y:${30 + (i * 37) % 38}%;--d:${(i * 0.7) % 6}s;--s:${0.6 + (i % 3) * 0.35}"></i>`).join('')}</div>` : ''}
+      ${T !== 'jour' ? `<div class="gxlmp">${[0.25, 0.5, 0.755].map((x, i) => `<i style="left:${x * 100}%;--d:${i * 1.3}s"></i>`).join('')}</div>` : ''}
+      ${lv >= 5 ? '<i class="gxdesk"></i>' : ''}
+      ${nc ? `<div class="gxneon" style="--nc:${nc}">BIKER DOGZ</div>` : ''}
+      ${D.ens ? `<img class="gxens" src="img/m${D.ens}.webp" alt="Emblème de clan">` : ''}
+      ${GXFR.map(([a, b], i) => `<button class="gxpo" data-po="${posters[i] ?? ''}" style="left:${a * 100}%;width:${(b - a) * 100}%">${posters[i] !== undefined ? `<img src="${img(posters[i], 1)}" alt="${esc(cardOf(posters[i]).name)}">` : ''}</button>`).join('')}
+      <div class="gxhon" aria-label="Mur d'honneur"><b>MUR D'HONNEUR</b><div class="gxhg">${hon}</div></div>
+      ${lv >= 15 ? `<div class="gxtro" title="${trophGot()} trophée(s)">${gxCup(70)}${gxCup(100)}${gxCup(80)}${trophGot() ? `<em>${trophGot()}</em>` : ''}</div>` : ''}
+      ${lv >= 20 ? `<svg class="gxtarp" viewBox="0 0 200 130" aria-label="Moto de collection sous sa bâche"><defs><linearGradient id="gtp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6570"/><stop offset=".6" stop-color="#2f343b"/><stop offset="1" stop-color="#15181c"/></linearGradient></defs><ellipse cx="100" cy="122" rx="96" ry="7" fill="#000" opacity=".55"/><circle cx="40" cy="104" r="20" fill="#111"/><circle cx="40" cy="104" r="12" fill="#2b2b2b" stroke="#9a7a3a" stroke-width="2"/><path d="M14 112C12 70 40 40 82 30c20-5 44-6 62 4 22 12 40 34 46 62 2 10-2 18-10 18H70c-10 0-22-2-30-6-8-4-18 0-26 4z" fill="url(#gtp)"/><path d="M60 40c10 20 12 50 8 72M110 30c6 22 6 56 0 84M150 44c4 20 6 44 2 68" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none"/><path d="M30 70c30-10 80-14 140-2" stroke="#fff" stroke-opacity=".12" stroke-width="4" fill="none"/></svg>` : ''}
+      ${lv >= 30 ? '<i class="gxcarpet"></i>' : ''}
+      <div class="gxfg" id="gxfg">${GXPL.map(([x, w], i) => { const n = on3[i];
+        return `<div class="gxpl" style="left:${x * 100}%;width:${w * 100}%" data-pl="${i}"><i class="gxspin"></i>${n !== undefined ? `<button class="gxr" data-r="${n}" aria-label="${esc(cardOf(n).name)}"><img src="${views4(n) ? views4(n).r : sideImg(n)}" alt=""></button><span class="gxtag"><b>${esc(cardOf(n).name)}</b><small style="color:${RCOL[cardOf(n).rar]}">${esc(cardOf(n).rar)}</small></span>` : '<span class="gxtag empty"><b>Place libre</b></span>'}</div>`; }).join('')}</div>
+    </div></div>
+    <div class="gxcap"><b>${lab[0]} Ton garage · ${lab[1]}</b><span>${esc(gxNext(lv))}</span></div>
+    <span class="gxhint" id="gxhint">⟷ glisse</span>
+    ${subs.length ? `<div class="gxsub"><small>Remplaçants</small>${subs.map(n => `<button data-sub="${n}" aria-label="Remplaçant ${esc(cardOf(n).name)}"><img src="${img(n)}" alt=""></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function gxInit() {
+  const gx = $('#gx'); if (!gx) return; clearInterval(GX.tm); GX.sel = null;
+  const sc = $('#gxs', gx), w = $('#gxw', gx), fg = $('#gxfg', gx);
+  const center = () => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; };
+  requestAnimationFrame(center); setTimeout(center, 300);
+  let hid = false; sc.addEventListener('scroll', () => { const mid = (sc.scrollWidth - sc.clientWidth) / 2, d = sc.scrollLeft - mid; fg.style.transform = `translateX(${-d * 0.05}px)`; if (!hid && Math.abs(d) > 20) { hid = true; const h = $('#gxhint', gx); if (h) h.classList.add('off'); } }, { passive: true });
+  if (sc.scrollWidth <= sc.clientWidth + 4) { const h = $('#gxhint', gx); if (h) h.remove(); }
+  // plateaux tournants
+  const riders = [...gx.querySelectorAll('.gxr')]; let step = 0;
+  const turn = () => { step++; riders.forEach((b, i) => { if ((step + i) % 2) return; const n = nk(b.dataset.r), V = views4(n), im = b.querySelector('img'); b.classList.add('flip');
+      setTimeout(() => { b.dataset.k = ((+b.dataset.k || 0) + 1) % 4; if (V) { im.src = V[['r', 'f', 'l', 'b'][b.dataset.k]]; im.style.transform = ''; } else im.style.transform = b.dataset.k % 2 ? 'scaleX(-1)' : ''; b.classList.remove('flip'); }, 180); }); };
+  GX.tm = setInterval(() => { if (!document.body.contains(gx)) return clearInterval(GX.tm); if (document.hidden) return; turn(); }, 1300);
+  // pilotes, posters, hommages
+  gx.querySelectorAll('.gxr').forEach(b => b.onclick = e => { e.stopPropagation(); const n = nk(b.dataset.r);
+    if (GX.sel !== null) { gxSwap(GX.sel, n); return; } sfx('tap'); cardModal(n); });
+  gx.querySelectorAll('[data-pl]').forEach(p => p.addEventListener('click', () => { if (GX.sel === null) return; const r = p.querySelector('.gxr'); if (!r) { gxSwap(GX.sel, null, +p.dataset.pl); } }));
+  gx.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { const v = b.dataset.po; if (v === '') { if (window.PLUS && PLUS.posterPick) PLUS.posterPick(); return; } sfx('tap'); cardModal(nk(v)); });
+  gx.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => { const h = b.dataset.hon; if (owned(h)) { sfx('tap'); cardModal(h); } else toast('Carte Hommage à découvrir : 1 chance sur 5 000 par booster'); });
+  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const n = nk(b.dataset.sub);
+    if (GX.sel === n) { GX.sel = null; gx.classList.remove('swap'); b.classList.remove('on'); return; }
+    gx.querySelectorAll('[data-sub]').forEach(x => x.classList.toggle('on', x === b)); GX.sel = n; gx.classList.add('swap'); sfx('flip'); toast(`Touche un pilote sur un plateau pour l'échanger avec ${cardOf(n).name}`); });
+  // nouvelles cartes Hommage : animation d'arrivée, une seule fois
+  const nw = [...gx.querySelectorAll('.gxhf.new')];
+  if (nw.length) { st.honSeen = (st.honSeen || []).concat(nw.map(b => b.dataset.hon)); save();
+    setTimeout(() => { const hb = gx.querySelector('.gxhon'); if (hb) sc.scrollTo({ left: Math.max(0, hb.offsetLeft - 20), behavior: 'smooth' }); }, 600);
+    setTimeout(() => { toast('🏅 Nouvelle carte au mur d\'honneur !'); sfx('rare'); }, 900); }
+}
+function gxSwap(sub, onPlate, slot) {
+  const t = gxTeam(), a = t.indexOf(sub); let b = onPlate === null ? slot : t.indexOf(onPlate);
+  if (a < 0 || b < 0) return; if (b >= t.length) b = t.length - 1;
+  [t[a], t[b]] = [t[b], t[a]]; st.garOrder = t; save(); GX.sel = null; sfx('flip');
+  const lv = lvlOf(st.xp), gx = $('#gx'); if (!gx) return; const tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lv); const sl = $('#gxs', gx).scrollLeft; gx.replaceWith(tmp.firstElementChild); $('#gxs').scrollLeft = sl; gxInit(); setTimeout(() => { const s = $('#gxs'); if (s) s.scrollLeft = sl; }, 320);
+}
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
   const pct = Math.round(have / TOTAL * 100);
@@ -813,7 +890,7 @@ function viewGarage() {
       <div class="pinfo" id="myProf" role="button" tabindex="0"><small>${esc(myTitle())} ✎</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
-    ${g3ok ? `<div class="g3d" id="g3d"><div class="g3cap"><b>${g3m[0]} Ton garage · ${g3m[1]}</b><span>${esc(g3nx)} · touche un pilote</span></div></div>` : ''}
+    ${gxHTML(lv)}
     ${newsHTML(p)}
     ${seaHTML()}
     <div class="ggrid"><div>
@@ -853,8 +930,9 @@ function viewGarage() {
     </div>
     </div>
   </section>`;
-  if (g3ok) g3dMake($('#g3d'), g3r, (window.PLUS && PLUS.posters()) || ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
+  gxInit();
   if (window.PLUS) PLUS.garageHook();
+  if (window.PLUS && PLUS.refund) { const rv = PLUS.refund(); if (rv) { hdr(); setTimeout(() => toast(`Le garage a changé : sols et murs remboursés (+${rv} points)`), 900); } }
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
   const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
@@ -2763,7 +2841,9 @@ const DECO = [
   { id: 'a-rgb', cat: 'amb', v: 'rgb', nm: 'Éclairage RGB', p: 400, sw: 'linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f)' },
   { id: 'e-all', cat: 'ens', v: 'all', nm: 'Enseigne de clan (au choix)', p: 600 },
 ];
-const CATS = [['neon', 'Enseigne néon'], ['sol', 'Sol'], ['mur', 'Murs'], ['amb', 'Ambiance'], ['ens', 'Emblème de clan']];
+const CATS = [['neon', 'Enseigne néon'], ['amb', 'Ambiance'], ['ens', 'Emblème de clan']];
+P.posterPick = () => posterModal(() => { if (view === 'garage') route('garage'); });
+P.refund = () => { const D = dst(); if (D.rb) return 0; const v = DECO.filter(x => (x.cat === 'sol' || x.cat === 'mur') && x.p && D.own[x.id]).reduce((a, x) => a + x.p, 0); D.rb = 1; if (v) { st.points += v; } save(); return v; };
 const dst = () => { st.deco = st.deco || { own: {}, sel: {} }; st.deco.own = st.deco.own || {}; st.deco.sel = st.deco.sel || {}; return st.deco; };
 P.deco = () => { const D = dst(), s = D.sel, o = {}; if (s.neon) o.neon = (DECO.find(x => x.id === s.neon) || {}).v; if (s.sol) o.sol = (DECO.find(x => x.id === s.sol) || {}).v; if (s.mur) o.mur = (DECO.find(x => x.id === s.mur) || {}).v; if (s.amb) o.amb = (DECO.find(x => x.id === s.amb) || {}).v; if (s.ens) o.ens = s.ens; return o; };
 P.posters = () => { const p = (st.posters || []).filter(n => owned(n)); return p.length ? p.map(n => n) : null; };
@@ -3157,11 +3237,11 @@ P.views = { table: viewTable };
    HOOKS appelés par app.js
    ========================================================= */
 P.garageHook = () => {
-  const anchor = $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
+  const anchor = $('#gx') || $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
   const row = document.createElement('div'); row.className = 'erow plusrow';
   const todo = clanTodo().length;
   row.innerHTML = `<button class="eb" id="pTable"><span class="pic">🎲</span><b>Aide de jeu</b><span>Partie avec les vraies cartes</span></button>
-    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Sol, murs, néons, posters</span></button>
+    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
     <button class="eb" id="pPhys"><span class="pic">📦</span><b>Collection en vrai</b><span>${Object.keys(st.phys || {}).length} carte${Object.keys(st.phys || {}).length > 1 ? 's' : ''} cochée${Object.keys(st.phys || {}).length > 1 ? 's' : ''}</span></button>
     ${todo ? `<button class="eb hot" id="pClan"><span class="pic">🏆</span><b>Clan complet !</b><span>Récompense à réclamer</span><em class="badge">${todo}</em></button>` : ''}`;
   anchor.insertAdjacentElement('afterend', row);
