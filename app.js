@@ -468,8 +468,8 @@ function trProcess() {
   for (const t of TR.list) {
     if (t.a !== me || t.etat === 'prop' || t.ra) continue;
     if (!st.trx[t.id]) { st.trx[t.id] = 1; ch = true;
-      if (t.etat === 'ok') { st.coll[t.cb] = owned(t.cb) + 1; toast(`🔄 ${t.bn} a accepté : tu reçois ${byId[t.cb].name}`); }
-      else { st.coll[t.ca] = owned(t.ca) + 1; toast(t.etat === 'non' ? `${t.bn} a refusé l'échange : ${byId[t.ca].name} revient dans ta collection` : `Échange annulé : ${byId[t.ca].name} revient dans ta collection`); } }
+      if (t.etat === 'ok') { st.coll[t.cb] = owned(t.cb) + 1; toast(`🔄 ${t.bn} a accepté : tu reçois ${byId[t.cb].name}`); tradeTruck({ inn: t.cb, title: `${t.bn} a accepté l'échange`, sub: `${byId[t.cb].name} arrive dans ton garage` }); }
+      else { st.coll[t.ca] = owned(t.ca) + 1; tradeTruck({ inn: t.ca, title: t.etat === 'non' ? `${t.bn} a refusé l'échange` : 'Échange annulé', sub: `${byId[t.ca].name} revient dans ton garage` }); toast(t.etat === 'non' ? `${t.bn} a refusé l'échange : ${byId[t.ca].name} revient dans ta collection` : `Échange annulé : ${byId[t.ca].name} revient dans ta collection`); } }
     window.BDMP.tradeSet(t.id, { ra: true }).catch(() => {});
   }
   const ks = Object.keys(st.trx); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete st.trx[k]);
@@ -512,13 +512,13 @@ function viewTrades() {
   const go = $('#tGo'); if (go) go.onclick = async () => {
     const g = TRS.give, w = TRS.want, f = TRS.f; if (!isTradable(g) || !isTradable(w) || owned(g) < 1) return;
     TRS.busy = true; st.coll[g] = owned(g) - 1; if (st.coll[g] <= 0) delete st.coll[g]; save();
-    try { await window.BDMP.tradeCreate(fbUser, MP.me, { uid: f, nom: st.amis[f].nom }, g, w); toast('Proposition envoyée'); TRS.want = TRS.give = null; }
+    try { await window.BDMP.tradeCreate(fbUser, MP.me, { uid: f, nom: st.amis[f].nom }, g, w); toast('Proposition envoyée'); TRS.want = TRS.give = null; tradeTruck({ out: g, title: `Échange proposé à ${st.amis[f].nom}`, sub: `${byId[g].name} part en attendant sa réponse` }); }
     catch (e) { st.coll[g] = owned(g) + 1; save(); toast('Envoi impossible (réseau ?)'); }
     TRS.busy = false; keepY(viewTrades);
   };
   M.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const t = TR.list.find(x => x.id === b.dataset.ok); if (!t || owned(t.cb) < 1) return; b.disabled = true;
     st.coll[t.cb] = owned(t.cb) - 1; if (st.coll[t.cb] <= 0) delete st.coll[t.cb]; const isNew = !owned(t.ca); st.coll[t.ca] = owned(t.ca) + 1; save();
-    try { await window.BDMP.tradeSet(t.id, { etat: 'ok' }); revealCards([t.ca], 'Échange réussi', () => route('echanges'), isNew ? new Set([t.ca]) : new Set()); }
+    try { await window.BDMP.tradeSet(t.id, { etat: 'ok' }); tradeTruck({ inn: t.ca, out: t.cb, title: `Échange avec ${t.an}`, sub: `Tu donnes ${byId[t.cb].name} · tu reçois ${byId[t.ca].name}`, done: () => revealCards([t.ca], 'Échange réussi', () => route('echanges'), isNew ? new Set([t.ca]) : new Set()) }); }
     catch (e) { st.coll[t.ca] = owned(t.ca) - 1; if (st.coll[t.ca] <= 0) delete st.coll[t.ca]; st.coll[t.cb] = owned(t.cb) + 1; save(); toast('Cet échange n\'est plus disponible'); keepY(viewTrades); } });
   M.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { b.disabled = true; window.BDMP.tradeSet(b.dataset.no, { etat: 'non' }).then(() => toast('Échange refusé')).catch(() => toast('Réseau indisponible')); });
   M.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { b.disabled = true; window.BDMP.tradeSet(b.dataset.x, { etat: 'annule' }).catch(() => toast('Réseau indisponible')); });
@@ -889,48 +889,54 @@ const GXTRUCK = `<svg viewBox="0 0 400 160" class="gxtk-svg" aria-hidden="true">
   <rect x="104" y="40" width="6" height="84" fill="#2a1d0c"/>
   ${[66, 262, 338].map(x => `<circle cx="${x}" cy="132" r="20" fill="#0d0d0d"/><circle cx="${x}" cy="132" r="11" fill="#3a3a3a" stroke="url(#tkg)" stroke-width="3"/><circle cx="${x}" cy="132" r="3" fill="#ffd86a"/>`).join('')}
   <path class="gxtk-ramp" d="M390 96l0 0" stroke="#6a7078" stroke-width="6"/></svg>`;
-async function gxTruck(sub, out, slot, done) {
-  const gx = $('#gx'), w = gx && $('#gxw', gx), sc = gx && $('#gxs', gx);
-  if (!w || RM) { done(); return; }
-  const P = GXPL[slot][0] * 100, TW = 56, TL = P - 0.62 * TW, TH = TW * 160 / 400 * 1.5, BED = 99 - TH + TH * 92 / 160, SPOT = [0.40, 0.84];
+/* scène du camion : w = décor (container 3:2), P = centre du plateau (en cqw), PW = largeur du plateau (en cqw) */
+async function tkRun(w, P, PW, inn, out, plateR, onSkip) {
+  const TW = 56, TL = P - 0.62 * TW, TH = TW * 160 / 400 * 1.5, BED = 99 - TH + TH * 92 / 160, SPOT = [0.40, 0.84];
+  const has = n => n !== null && n !== undefined;
   const face = n => { const V = views4(n); return V ? { src: V.l, flip: false } : { src: sideImg(n), flip: true }; };
-  sc.scrollTo({ left: Math.max(0, w.offsetWidth * GXPL[slot][0] - sc.clientWidth / 2), behavior: 'smooth' });
-  gx.classList.add('truckon'); clearInterval(GX.tm);
   const rideImg = (n, x, cls) => { const f = face(n); return `<img class="gxtk-r ${cls}" src="${f.src}" alt="" style="left:${x}%;${f.flip ? 'transform:translateX(-50%) scaleX(-1)' : ''}">`; };
+  const asp = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight || 1); i.onerror = () => ok(1); i.src = src; });
+  const plateH = a => Math.min(37, PW * 0.96 * 1.5 / a);
+  const [aIn, aOut] = await Promise.all([has(inn) ? asp(face(inn).src) : 1, has(out) ? asp(face(out).src) : 1]);
+  const plateP = a => [P, 77.5, plateH(a)], spotP = k => [TL + SPOT[k] * TW, BED, 23];
   const tk = document.createElement('div'); tk.className = 'gxtk'; tk.style.cssText = `left:${TL}cqw;width:${TW}cqw;top:${99 - TH}cqh;height:${TH}cqh`;
-  tk.innerHTML = rideImg(sub, SPOT[1] * 100, 'in') + GXTRUCK; w.appendChild(tk);
-  const skip = document.createElement('button'); skip.className = 'gxtk-skip'; skip.textContent = 'Passer ⏩'; gx.appendChild(skip);
-  const plateR = w.querySelector(`[data-pl="${slot}"] .gxr`);
+  tk.innerHTML = (has(inn) ? rideImg(inn, SPOT[1] * 100, 'in') : '') + GXTRUCK; w.appendChild(tk);
   const fly = (n, from, to, ms) => { const f = face(n), im = document.createElement('img'); im.className = 'gxtk-fly'; im.src = f.src; if (f.flip) im.style.transform = 'translateX(-50%) scaleX(-1)'; w.appendChild(im);
     const kf = (p, lift) => ({ left: `${p[0]}cqw`, top: `${p[1] - p[2] - (lift || 0)}cqh`, height: `${p[2]}cqh` });
     const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
-    return im.animate([kf(from), kf(mid, 7), kf(to)], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => im); };
-  const asp = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight || 1); i.onerror = () => ok(1); i.src = src; });
-  const plateH = a => Math.min(37, GXPL[slot][1] * 100 * 0.96 * 1.5 / a);
-  const [aIn, aOut] = await Promise.all([asp(face(sub).src), out !== null && out !== undefined ? asp(face(out).src) : 1]);
-  const plateP = a => [P, 77.5, plateH(a)], spotP = k => [TL + SPOT[k] * TW, BED, 23];
+    const a = im.animate([kf(from), kf(mid, 7), kf(to)], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }); anims.push(a); return a.finished.then(() => im); };
   let ended = false; const anims = [];
-  const finish = () => { if (ended) return; ended = true; anims.forEach(a => { try { a.cancel(); } catch (e) {} }); gx.classList.remove('truckon'); done(); };
-  skip.onclick = e => { e.stopPropagation(); finish(); };
-  (async () => {
-    sfx('swish');
-    const a1 = tk.animate([{ transform: 'translateX(115cqw)' }, { transform: 'translateX(-1.5cqw)', offset: 0.85 }, { transform: 'translateX(0)' }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }); anims.push(a1); await a1.finished.catch(() => {}); if (ended) return;
-    tk.classList.add('tkstop'); await sleep(250); if (ended) return;
-    if (out !== null && out !== undefined && plateR) { plateR.style.visibility = 'hidden'; sfx('rev'); const im = await fly(out, plateP(aOut), spotP(0), 1000); if (ended) return; im.remove(); tk.insertAdjacentHTML('afterbegin', rideImg(out, SPOT[0] * 100, 'out')); }
-    const inR = tk.querySelector('.gxtk-r.in'); if (inR) inR.remove(); sfx('rev');
-    const im2 = await fly(sub, spotP(1), plateP(aIn), 1000); if (ended) return; im2.classList.add('land');
-    await sleep(250); if (ended) return; tk.classList.remove('tkstop'); sfx('swish');
-    const a2 = tk.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-140cqw)' }], { duration: 1500, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }); anims.push(a2); await a2.finished.catch(() => {});
-    finish();
-  })();
+  onSkip(() => { ended = true; anims.forEach(a => { try { a.finish(); } catch (e) {} }); });
+  sfx('swish');
+  const a1 = tk.animate([{ transform: 'translateX(115cqw)' }, { transform: 'translateX(-1.5cqw)', offset: 0.85 }, { transform: 'translateX(0)' }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }); anims.push(a1); await a1.finished.catch(() => {}); if (ended) return;
+  tk.classList.add('tkstop'); await sleep(250); if (ended) return;
+  if (has(out)) { if (plateR) plateR.style.visibility = 'hidden'; sfx('rev'); const im = await fly(out, plateP(aOut), spotP(0), 1000); if (ended) return; im.remove(); tk.insertAdjacentHTML('afterbegin', rideImg(out, SPOT[0] * 100, 'out')); }
+  if (has(inn)) { const inR = tk.querySelector('.gxtk-r.in'); if (inR) inR.remove(); sfx('rev'); const im2 = await fly(inn, spotP(1), plateP(aIn), 1000); if (ended) return; im2.classList.add('land'); }
+  await sleep(250); if (ended) return; tk.classList.remove('tkstop'); sfx('swish');
+  const a2 = tk.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-140cqw)' }], { duration: 1500, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }); anims.push(a2); await a2.finished.catch(() => {});
+}
+/* échange entre joueurs : le camion apporte la carte reçue et repart avec la carte donnée */
+const TKQ = []; let tkBusy = false;
+function tradeTruck(o) { TKQ.push(o); tkNext(); }
+function tkNext() {
+  if (tkBusy || !TKQ.length) return; if (document.querySelector('.modal,#arena,.scene,.drag')) { setTimeout(tkNext, 1500); return; }
+  const o = TKQ.shift(); if (RM) { if (o.done) o.done(); return tkNext(); } tkBusy = true;
+  const T = gxHour(), m = document.createElement('div'); m.className = 'trk';
+  const has = n => n !== null && n !== undefined;
+  m.innerHTML = `<div class="trkcap"><b>🚚 ${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div><div class="trkw" style="background-image:url(img/garage/${T}.webp)">${has(o.out) ? `<img class="trkp" src="${views4(o.out) ? views4(o.out).l : sideImg(o.out)}" alt="" style="${views4(o.out) ? '' : 'transform:translateX(-50%) scaleX(-1)'}">` : ''}</div><button class="gxtk-skip">Passer ⏩</button>`;
+  document.body.appendChild(m);
+  const w = m.querySelector('.trkw'), pr = m.querySelector('.trkp');
+  if (pr) { const i = new Image(); i.onload = () => { pr.style.height = Math.min(37, 26.8 * 0.96 * 1.5 / (i.naturalWidth / i.naturalHeight)) + 'cqh'; }; i.src = pr.src; }
+  let skipFn = null; const end = () => { if (!m.isConnected) return; m.classList.add('out'); setTimeout(() => { m.remove(); tkBusy = false; if (o.done) o.done(); tkNext(); }, 300); };
+  m.querySelector('.gxtk-skip').onclick = () => { if (skipFn) skipFn(); end(); };
+  tkRun(w, 49.9, 26.8, o.inn, o.out, pr, f => { skipFn = f; }).then(() => setTimeout(end, o.inn !== undefined && o.inn !== null ? 700 : 200));
 }
 function gxSwap(sub, onPlate, slot) {
   const t = gxTeam(), a = t.indexOf(sub); let b = onPlate === null ? slot : t.indexOf(onPlate);
   if (a < 0 || b < 0) return; if (b >= t.length) b = t.length - 1;
-  const plateSlot = Math.min(2, b), out = t[b] !== sub && b < 3 ? (onPlate === null ? null : onPlate) : null;
   [t[a], t[b]] = [t[b], t[a]]; st.garOrder = t; save(); GX.sel = null;
   const redraw = () => { const lv = lvlOf(st.xp), gx = $('#gx'); if (!gx) return; const sl = $('#gxs', gx).scrollLeft, tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lv); gx.replaceWith(tmp.firstElementChild); $('#gxs').scrollLeft = sl; gxInit(); setTimeout(() => { const s = $('#gxs'); if (s) s.scrollLeft = sl; }, 320); };
-  gxTruck(sub, out, plateSlot, redraw);
+  sfx('flip'); redraw();
 }
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
