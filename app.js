@@ -826,7 +826,7 @@ function viewGarage() {
     <div class="acts big"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div>
     </div><div>
     <div class="gtiles">
-      <button class="gt" id="tPk"><div class="gimg"><div class="minipk"><img src="img/logo.webp" alt=""></div></div><b>Boosters</b><span>${p ? `${p} à ouvrir` : nf ? 'Prochain dans ' + fmt(nf).replace(/ \d+s$/, '') : 'Stock plein'}</span>${p ? `<em class="badge">${p}</em>` : ''}</button>
+      <button class="gt" id="tPk"><div class="gimg"><div class="minipk"><img class="mcov" src="img/booster.webp" alt=""></div></div><b>Boosters</b><span>${p ? `${p} à ouvrir` : nf ? 'Prochain dans ' + fmt(nf).replace(/ \d+s$/, '') : 'Stock plein'}</span>${p ? `<em class="badge">${p}</em>` : ''}</button>
       <button class="gt" id="tRace"><div class="gimg"><img class="rider" src="img/s/${pad(racer)}.webp" alt=""></div><b>Course</b><span>${st.stats.w} victoire${st.stats.w > 1 ? 's' : ''} · ${st.stats.l} défaite${st.stats.l > 1 ? 's' : ''}</span></button>
       <button class="gt" id="tRoute"><div class="gimg"><img class="med" src="img/m0.webp" alt=""></div><b>Route des Clans</b><span>${routeStars()} ★ · jusqu'à The King</span></button>
       <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / ${TOTAL} cartes</span></button>
@@ -886,12 +886,12 @@ const rk = n => isHom(n) ? 7 : isUlt(n) || n === COLLECTOR ? 6 : RAR.indexOf(byI
 
 /* ---------- Boosters ---------- */
 let tmr = 0;
-function packHTML() { return `<div class="pack" id="pack"><img class="lg" src="img/logo.webp" alt="BIKER DOGZ"><div class="meds">${CLS.map(i => `<img src="img/m${i}.webp" alt="">`).join('')}</div><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
+function packHTML() { return `<div class="pack" id="pack"><img class="cov" src="img/booster.webp" alt="BIKER DOGZ · The King et The Queen"><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
 function viewBoosters() {
   clearInterval(tmr);
   const p = packs(), fs = st.free.stock, ms0 = nextFreeIn();
   const R = 52, C = 2 * Math.PI * R;
-  const slot = i => i < fs ? `<div class="bslot on"><div class="minipk"><img src="img/logo.webp" alt=""></div><small>Gratuit</small></div>` : `<div class="bslot"><div class="bempty">${i === fs ? '<span id="slotPct">0 %</span>' : ''}</div><small>${i === fs ? 'En charge' : 'Vide'}</small></div>`;
+  const slot = i => i < fs ? `<div class="bslot on"><div class="minipk"><img class="mcov" src="img/booster.webp" alt=""></div><small>Gratuit</small></div>` : `<div class="bslot"><div class="bempty">${i === fs ? '<span id="slotPct">0 %</span>' : ''}</div><small>${i === fs ? 'En charge' : 'Vide'}</small></div>`;
   const d = dupes();
   $('#main').innerHTML = `<section class="view boo">
     <h2 class="sh">Le comptoir à boosters</h2>
@@ -910,7 +910,7 @@ function viewBoosters() {
           <div class="bclock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="gtr"/><circle cx="60" cy="60" r="${R}" class="gfl" id="clkR" style="stroke-dasharray:${C};stroke-dashoffset:${C}"/></svg>
             <div class="bct"><small id="clkL">${ms0 ? 'Prochain dans' : 'Stock plein'}</small><b id="clkT">${ms0 ? fmt(ms0).replace(/ \d+s$/, '') : '2 / 2'}</b><small id="clkS">${ms0 ? fmt(ms0).match(/\d+s$/)[0] : 'Ouvre-en un !'}</small></div></div>
         </div>
-        ${st.bonus ? `<div class="bwon"><span class="minipk sm"><img src="img/logo.webp" alt=""></span><span><b>+${st.bonus} booster${st.bonus > 1 ? 's' : ''} en réserve</b> (gagnés ou achetés), en plus de la limite de 2.</span></div>` : ''}
+        ${st.bonus ? `<div class="bwon"><span class="minipk sm"><img class="mcov" src="img/booster.webp" alt=""></span><span><b>+${st.bonus} booster${st.bonus > 1 ? 's' : ''} en réserve</b> (gagnés ou achetés), en plus de la limite de 2.</span></div>` : ''}
         <p class="note">Un booster gratuit toutes les 12 heures, 2 en réserve au maximum : passe au moins une fois par jour pour ne rien perdre.</p></div>
       <div class="bpanel"><div class="bph"><b>Gagner plus de boosters</b></div>
         <div class="bways">
@@ -923,7 +923,7 @@ function viewBoosters() {
         </div></div>
     </div>
     <div class="bpanel bbuy"><div class="bph"><b>Acheter un booster</b><span>${buyLeft()} achat${buyLeft() > 1 ? 's' : ''} restant${buyLeft() > 1 ? 's' : ''} aujourd'hui</span></div>
-      <div class="bbrow"><span class="minipk"><img src="img/logo.webp" alt=""></span><div><b>${BUY_PRICE} points garage</b><p class="note">2 achats par jour au maximum. Le booster acheté va dans ta réserve : tu l'ouvres quand tu veux.</p></div></div>
+      <div class="bbrow"><span class="minipk"><img class="mcov" src="img/booster.webp" alt=""></span><div><b>${BUY_PRICE} points garage</b><p class="note">2 achats par jour au maximum. Le booster acheté va dans ta réserve : tu l'ouvres quand tu veux.</p></div></div>
       <button class="btn ${buyLeft() && st.points >= BUY_PRICE ? '' : 'ghost'}" id="buyPk" ${buyLeft() && st.points >= BUY_PRICE ? '' : 'disabled'}>${!buyLeft() ? 'Limite atteinte · reviens demain' : st.points < BUY_PRICE ? `Il te manque ${BUY_PRICE - st.points} points` : `Acheter pour ${BUY_PRICE} points`}</button></div>
     <div class="bpanel"><div class="bph"><b>Recycler les doublons</b>${d.n ? `<span>${d.n} doublon${d.n > 1 ? 's' : ''} · ${d.pts} points</span>` : ''}</div>
       ${d.n ? `<div class="brec"><div class="cic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4l3-5M17 19h3l-3-5M12 4l2 4h-4z"/><path d="M7 14 4 9l4-1M17 14l3-5-4-1M9 19h6"/></svg></div><div><b>+${d.pts} points</b><p class="note">Garde ceux dont tu as besoin pour faire évoluer tes cartes : le recyclage en masse les retire tous (1 exemplaire est toujours conservé). Pour recycler carte par carte, ouvre-la dans la Collection.</p></div></div><button class="btn ghost" id="recy">Recycler tous les doublons</button>`
