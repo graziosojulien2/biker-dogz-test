@@ -150,7 +150,7 @@ class Race3D {
   resize() { const w = this.el.clientWidth || 300, h = this.el.clientHeight || 200; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.baseFov = this.cam.fov = w / h < 0.9 ? 58 : 48; this.cam.updateProjectionMatrix(); if (this.comp) { this.comp.setSize(w, h); } if (this.scene) this.still(); }
   draw() { if (this.comp) this.comp.render(); else this.r.render(this.scene, this.cam); }
   tex(url) { const THREE = T(); if (!this.texCache[url]) { const t = new THREE.TextureLoader().load(url); t.encoding = THREE.sRGBEncoding; this.texCache[url] = t; } return this.texCache[url]; }
-  build(ev, imgA, imgB) {
+  build(ev, imgA, imgB, vA, vB) {
     const THREE = T(); const th = THEME[ev.sc] || THEME.circuit; const tr = TRACKS[ev.pth] || TRACKS.straight;
     if (this.scene) this.disposeScene();
     const S = this.scene = new THREE.Scene(); this.theme = th;
@@ -217,21 +217,24 @@ class Race3D {
     this.smT = smT; const flT = canvasTex(128, 64, (g) => { const gr = g.createRadialGradient(96, 32, 2, 80, 32, 70); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(120,210,255,.95)'); gr.addColorStop(0.6, 'rgba(40,90,255,.5)'); gr.addColorStop(1, 'rgba(20,40,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 64); });
     this.bikes = [imgA, imgB].map((url, k) => {
       const t = new THREE.Texture(); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
-      const im = new Image(); im.onload = () => { t.image = riderCanvas(im); t.needsUpdate = true; setScale(); this.still(); }; im.src = url;
+      const VW = [vA, vB][k], views = VW ? {} : null;
+      if (VW) { let got = 0; ['r', 'l', 'f', 'b'].forEach(v => { const im = new Image(); im.onload = () => { views[v] = im; if (v === 'r' && !t.image) { t.image = im; t.needsUpdate = true; setScale(); this.still(); } if (++got === 4) this.still(); }; im.onerror = () => { got++; }; im.src = VW[v]; }); }
+      else { const im = new Image(); im.onload = () => { t.image = riderCanvas(im); t.needsUpdate = true; setScale(); this.still(); }; im.src = url; }
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.03, fog: true }));
-      sp.center.set(0.5, 0.12);
+      sp.center.set(0.5, VW ? 0.015 : 0.12);
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: shT, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2;
       // nuage de poussière à la base, toujours présent (masque la coupure)
-      const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: smT, color: th.dust, transparent: true, opacity: 0.9, depthWrite: false, fog: true }));
+      const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: smT, color: th.dust, transparent: true, opacity: VW ? 0.32 : 0.9, depthWrite: false, fog: true }));
       const parts = Array.from({ length: 22 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smT, color: th.dust, transparent: true, opacity: 0, depthWrite: false, fog: true })); S.add(s); return { s, life: 0, v: new THREE.Vector3() }; });
       const head = th.lit ? new THREE.Sprite(new THREE.SpriteMaterial({ map: glT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })) : null;
       if (head) { head.scale.set(5, 5, 1); S.add(head); }
       const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); flame.scale.set(3.4, 1.6, 1); S.add(flame);
       sp.renderOrder = 5;
       S.add(sp); S.add(sh); S.add(cloud);
-      return { sp, sh, cloud, parts, head, flame, t, lane: k ? 2.6 : -2.6, flip: 1, u: 0, pu: 0, em: 0, ar: 1.6, lean: 0, leanT: 0, wh: 0, boost: 0, curv: 0 };
+      return { sp, sh, cloud, parts, head, flame, t, views, view: 'r', lane: k ? 2.6 : -2.6, flip: 1, u: 0, pu: 0, em: 0, ar: 1.6, lean: 0, leanT: 0, wh: 0, boost: 0, curv: 0 };
     });
-    const setScale = () => (this.bikes || []).forEach(b => { const im = b.t.image; b.ar = im && im.width ? im.width / im.height : 1.6; b.sp.scale.set(4.6 * b.ar, 4.6, 1); });
+    const setScale = () => (this.bikes || []).forEach(b => { const im = b.t.image; b.ar = im && im.width ? im.width / im.height : 1.6; const H = b.views ? (b.view === 'f' || b.view === 'b' ? 4.5 : 4.1) : 4.6; b.sp.scale.set(H * b.ar, H, 1); });
+    this.setScale = setScale;
     setScale();
     this.place(0, 0); this.camAt(0);
   }
@@ -363,11 +366,15 @@ class Race3D {
   place(ua, ub) {
     [ua, ub].forEach((u, k) => { const b = this.bikes[k]; b.pu = b.u; b.u = u; const i = Math.min(this.samples.length - 1, Math.round(u * (this.samples.length - 1))); const s = this.samples[i];
       const p = s.p.clone().addScaledVector(s.side, b.lane); b.pos = p; b.tan = s.t;
-      b.sp.position.set(p.x, p.y + 0.2, p.z); b.sh.position.set(p.x, p.y + 0.12, p.z); b.sh.rotation.z = Math.atan2(s.t.x, s.t.z);
+      b.sp.position.set(p.x, p.y + (b.views ? 0.06 : 0.2), p.z); b.sh.position.set(p.x, p.y + 0.12, p.z); b.sh.rotation.z = Math.atan2(s.t.x, s.t.z);
       const ahead = this.curve.getPointAt(Math.min(1, u + 0.01)).addScaledVector(s.side, b.lane);
       const s1 = b.sp.position.clone().project(this.cam), s2 = ahead.clone().setY(ahead.y + 1.8).project(this.cam);
       const f = (s2.x - s1.x) < -0.0005 ? -1 : (s2.x - s1.x) > 0.0005 ? 1 : b.flip;
-      if (f !== b.flip) { b.flip = f; b.t.repeat.x = f; b.t.offset.x = f < 0 ? 1 : 0; b.t.needsUpdate = true; }
+      if (b.views) { // vues complètes : côté droit, côté gauche, face ou dos selon la caméra
+        b.flip = f; const dx = p.x - this.cam.position.x, dz = p.z - this.cam.position.z, dl = Math.hypot(dx, dz) || 1, dot = (s.t.x * dx + s.t.z * dz) / dl;
+        let v = dot > 0.95 ? 'b' : dot < -0.93 ? 'f' : f > 0 ? 'r' : 'l'; if (b.view === 'b' && dot > 0.9) v = 'b'; if (b.view === 'f' && dot < -0.88) v = 'f';
+        if (v !== b.view && b.views[v]) { b.view = v; b.t.image = b.views[v]; b.t.repeat.x = 1; b.t.offset.x = 0; b.t.needsUpdate = true; this.setScale(); } }
+      else if (f !== b.flip) { b.flip = f; b.t.repeat.x = f; b.t.offset.x = f < 0 ? 1 : 0; b.t.needsUpdate = true; }
       // nuage fixe à la base du pilote, légèrement vers l'arrière
       const back = s.t.clone().multiplyScalar(-1.2); b.cloud.position.set(p.x + back.x, p.y + 0.9, p.z + back.z); const w = 4.6 * b.ar; b.cloud.scale.set(w * 1.05, 2.6, 1);
       if (b.head) { const fr = s.t.clone().multiplyScalar(2.2); b.head.position.set(p.x + fr.x, p.y + 2.2, p.z + fr.z); }
@@ -393,7 +400,7 @@ class Race3D {
       b.lean += (b.leanT - b.lean) * Math.min(1, dt * 5);
       const el = this._el || 0, whT = (el > 0 && el < 650 ? 0.16 : 0) + (b.boost > 0.6 ? 0.13 : 0);
       b.wh += (whT - b.wh) * Math.min(1, dt * 7);
-      b.sp.material.rotation = b.lean * b.flip * 0.6 + b.wh * b.flip;
+      b.sp.material.rotation = b.views && (b.view === 'f' || b.view === 'b') ? b.lean * (b.view === 'b' ? -0.9 : 0.9) : b.lean * b.flip * 0.6 + b.wh * b.flip;
       b.sh.scale.set(1 + Math.abs(b.lean), 1, 1);
       // flamme du nitro
       if (b.boost > 0) { b.boost -= dt; b.flame.material.opacity = Math.min(1, b.boost * 2) * (0.75 + Math.random() * 0.25); const fl = 0.85 + Math.random() * 0.3; b.flame.scale.set(3.6 * fl, 1.5 * fl, 1); b.flame.material.rotation = b.flip < 0 ? Math.PI : 0; }
