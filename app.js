@@ -429,7 +429,7 @@ function myStats() {
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
   const P = st.prof || {};
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : null, vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: (() => { const DB = st.dragBest || {}, o = st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : (DB.d400 || DB.d1000 ? { d: '', s: null } : null); if (o && DB.d400) o.d4 = DB.d400; if (o && DB.d1000) o.d10 = DB.d1000; return o; })(), vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -441,11 +441,11 @@ async function lbModal() {
   document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
   let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
   rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
-  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; });
-  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
-  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
+  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; r.d4 = (r.bj && r.bj.d4) || null; r.d10 = (r.bj && r.bj.d10) || null; });
+  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés'], ['d4', 'Drag 400 m'], ['d10', 'Drag 1000 m']]; let k = 'w';
+  const draw = () => { const asc = k === 'd4' || k === 'd10'; const R = rows.slice().sort((a, b) => asc ? ((a[k] || 1e12) - (b[k] || 1e12) || (a.me ? -1 : 1)) : (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
-      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
+      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${asc ? (r[k] ? fmtT(r[k] / 1000) : '—') : k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
     $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); });
     $('#lbB', m).querySelectorAll('[data-pu]').forEach(li => li.onclick = () => { const r = rows.find(x => x.uid === li.dataset.pu); if (r) profModal(r.me ? null : r); }); };
@@ -652,7 +652,7 @@ function bindAmi(M, teamOk) {
   M.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.ds); if (d) defiWatch(d); });
 }
 const shuffleIds = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const evOf = id => RACE.EVENTS.find(e => e.id === id);
+const evOf = id => (typeof DRAGEV !== 'undefined' && DRAGEV[id]) || RACE.EVENTS.find(e => e.id === id);
 const fromPlace = x => RACE.racer(byId[x.n], (x.tunes || []).slice(0, 4));
 function mpArena(title, d) {
   const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
@@ -672,6 +672,8 @@ function defiPlace(d) {
     if (!MT.ready()) return; const gb = $('#goB'); gb.disabled = true; gb.textContent = 'Envoi…';
     const team = MT.slot.map(k => ({ n: MT.mine[k].n, tunes: MT.mine[k].tunes || [] }));
     let ch = null; if (d.mode === 'pilot') { ch = await chauffe(MT.slot.map(k => MT.mine[k]), MT.evs); if (!ch) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return; } }
+    if (d.mode === 'drag') { let gh = null; try { const pl = await window.BDMP.places(d); const o = mySide(d) === 'a' ? pl.chb : pl.cha; if (o && o.length === 5) gh = o; } catch (e) {}
+      ch = await dragSolo(MT.slot.map(k => MT.mine[k]), MT.evs, gh); }
     try { await window.BDMP.place(fbUser, d, team, ch); st.teams.race = rsel.slice(); save(); }
     catch (e) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return toast('Envoi impossible (réseau ?)'); }
     const other = d['f' + oppSide(d)];
@@ -687,8 +689,8 @@ async function defiWatch(d) {
   const evs = d.ev.map(evOf), A = pl.a.map(fromPlace), B = pl.b.map(fromPlace), rng = mulberry(d.seed);
   const resA = evs.map((ev, i) => { const sa = RACE.perf(A[i], ev) + (rng() - 0.5) * 2.4, sb = RACE.perf(B[i], ev) + (rng() - 0.5) * 2.4; return { ev, sa, sb, ta: RACE.timeOf(sa, ev), tb: RACE.timeOf(sb, ev) }; });
   const me = mySide(d) === 'a', mine = me ? A : B, opp = me ? B : A;
-  const chM = me ? pl.cha : pl.chb, chO = me ? pl.chb : pl.cha, pilot = d.mode === 'pilot' && chM && chO;
-  const res = resA.map((r, i) => { const ta = me ? r.ta : r.tb, tb = me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb), ch: pilot ? { me: chM[i], op: chO[i] } : null }; });
+  const chM = me ? pl.cha : pl.chb, chO = me ? pl.chb : pl.cha, pilot = d.mode === 'pilot' && chM && chO, dragM = d.mode === 'drag' && chM && chO;
+  const res = resA.map((r, i) => { const ta = dragM ? chM[i] / 1000 : me ? r.ta : r.tb, tb = dragM ? chO[i] / 1000 : me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb), ch: dragM ? { drag: 1 } : pilot ? { me: chM[i], op: chO[i] } : null }; });
   MCTX = { kind: 'ami', d }; mSel = null; TU = null;
   MT = { evs, mine, opp, theirs: opp, locked: true, slot: [0, 1, 2, 3, 4], res: [], ready() { return true; }, run() { this.res = res; this.wins = res.filter(r => r.w === 0).length; this.winner = this.wins >= 3 ? 0 : 1; return res; } };
   mpArena('Défi entre amis', d);
@@ -768,7 +770,7 @@ function amiFinish() {
   $('#eQ', e).onclick = () => { ar.remove(); MT = null; clvl = 'ami'; route('combat'); };
   $('#eR', e).onclick = async () => { const b = $('#eR', e); b.disabled = true;
     if (rsel.length !== 5) { ar.remove(); MT = null; clvl = 'ami'; route('combat'); return toast('Complète ton équipe pour la revanche'); }
-    try { const ev = shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev, d.mode); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false, mode: d.mode }); }
+    try { const ev = d.mode === 'drag' ? d.ev.slice() : shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev, d.mode); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false, mode: d.mode }); }
     catch (x) { b.disabled = false; toast('Impossible de lancer la revanche (réseau ?)'); } };
 }
 function ring(pct, label, sub, col) {
@@ -1390,11 +1392,12 @@ let MT = null, MCTX = null, mSel = null, TU = null;
 const fmtT = t => t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2).replace('.', ',') + ' s';
 const wTxt = ev => Object.keys(ev.w).map(k => `${SN[k]} ${Math.round(ev.w[k] * 100)} %`).join(' · ');
 async function startMatch(team, opp, ctx) {
-  if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot';
+  if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot' && !ctx.drag;
   MCTX = ctx; const lvl = ctx.lvl || 'run';
   const o = opp || raceOpp(team, lvl);
   MT = new RACE.Match(team.map(n => ctx.flat ? aiRacer(n, 1) : rcard(n)), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl, rng: ctx.rng });
   MT.oppCl = o.cl; MT.oppLv = o.lv || 1; mSel = null;
+  if (ctx.drag && DRAGEV[ctx.drag]) { const dv = DRAGEV[ctx.drag]; MT.evs = [dv, dv, dv, dv, dv]; MT.opp = shuffleIds(MT.theirs); }
   TU = ctx.kind === 'tuto' ? { step: 0 } : null;
   const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
   ar.innerHTML = `<div class="abar"><b class="slab" style="color:var(--gold2)">La grille</b><span class="score"><span>Toi</span><b id="sc0">0</b><i>–</i><b id="sc1">0</b><img src="img/m${o.cl || 0}.webp" alt=""></span><span class="sp"></span><button class="chip" id="quit" style="min-height:40px">Abandonner</button></div>
@@ -1632,6 +1635,7 @@ async function runMatch() {
   matchFinish();
 }
 function duel(r, i, sc) {
+  if (r.ev && r.ev.drag) return duelDrag(r, i, sc);
   return (R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
 }
 function duelShell(r, i, sc, three) {
@@ -2471,6 +2475,228 @@ async function navTour() {
   v.addEventListener('ended', finish); v.addEventListener('error', () => { if (start.hidden) finish(); });
 })();
 
+/* ===== MODE DRAG : ligne droite 400 m / 1000 m, départ et passages de vitesse au bon moment ===== */
+const DRAGEV = {
+  d400: { id: 'd400', nm: 'Drag 400 m', w: { P: 0.45, V: 0.35, I: 0.1, M: 0.1 }, sf: 'Ligne droite', base: 10, sc: 'strip', pth: 'straight', ic: ['sec', 'bitume'], drag: 400 },
+  d1000: { id: 'd1000', nm: 'Drag 1000 m', w: { V: 0.5, P: 0.3, I: 0.1, M: 0.1 }, sf: 'Ligne droite', base: 21, sc: 'strip', pth: 'straight', ic: ['sec', 'bitume'], drag: 1000 },
+};
+const DGEARS = { sp: 6, ro: 6, co: 6, sm: 6, dr: 6, to: 5, tr: 5, cr: 5, vi: 5, sk: 4, mm: 4, cu: 5, sc: 3, el: 3 };
+const DAI = { balade: { rt: [0.32, 0.12], sh: [0.78, 0.1], late: 0.35 }, run: { rt: [0.22, 0.06], sh: [0.88, 0.05], late: 0.15 }, legende: { rt: [0.15, 0.03], sh: [0.92, 0.025], late: 0.05 } };
+/* modèle physique d'une moto, à partir des statistiques imprimées (plus les réglages de l'Atelier) */
+function dragCar(x) {
+  const t = (ENG[x.n] || {}).t || 'ro', nG = DGEARS[t] || 5;
+  const vmax = (175 + (x.V - 60) * 2.6 + (x.P - 60) * 0.6) / 3.6, a0 = 7 + (x.P - 60) * 0.09;
+  const gtop = Array.from({ length: nG }, (_, g) => vmax * Math.pow((g + 1) / nG, 0.72));
+  const zone = Math.min(0.2, 0.08 + Math.max(0, x.M - 60) * 0.002), win = 0.2 + Math.max(0, x.I - 80) * 0.002 + Math.max(0, 80 - x.I) * -0.002;
+  return { x, nG, vmax, a0, gtop, z1: 0.975, z0: 0.975 - zone, win: Math.max(0.12, win), grip: 0.8 + Math.max(0, x.D - 60) * 0.006, type: t };
+}
+/* état de course d'une moto, avancé pas à pas */
+function dragState(car) { return { car, d: 0, v: 0, g: 0, rpm: 0.12, t: 0, go: false, sh: 0, lim: 0, boost: 0, fin: 0, launch: 1 }; }
+function dragStep(s, dt) {
+  const c = s.car; if (s.fin) return; s.t += dt;
+  if (!s.go) { s.rpm = 0.12 + Math.max(0, Math.sin(s.t * 9)) * 0.05; return; }
+  const top = c.gtop[s.g]; s.rpm = Math.min(1.02, Math.max(0.12, s.v / top));
+  let a = 0;
+  if (s.sh > 0) { s.sh -= dt; a = -0.4; }
+  else if (s.rpm >= 1) { s.lim += dt; a = -0.2; }
+  else { const x = s.rpm, eff = 0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, x * 0.95 + 0.05)); const gm = 1 - 0.5 * (s.g / c.nG); const aero = Math.max(0, 1 - Math.pow(s.v / c.vmax, 2));
+    a = c.a0 * eff * gm * aero * (s.d < 30 ? c.grip * s.launch : 1) * (1 + s.boost); }
+  if (s.boost > 0) s.boost = Math.max(0, s.boost - dt * 0.6);
+  s.v = Math.max(0, s.v + a * dt); s.d += s.v * dt;
+}
+function dragShift(s) { // renvoie la qualité du passage
+  const c = s.car; if (s.g >= c.nG - 1 || s.sh > 0 || !s.go) return null;
+  const x = s.rpm; let q;
+  if (x >= c.z0 && x <= c.z1 + 0.03) { q = 'parfait'; s.sh = 0.07; s.boost = 0.12; }
+  else if (x > c.z1 + 0.03) { q = 'tard'; s.sh = 0.12; }
+  else if (x >= c.z0 - 0.12) { q = 'tôt'; s.sh = 0.12; }
+  else { q = 'trop tôt'; s.sh = 0.16; }
+  s.g++; s.lim = 0; return q;
+}
+/* pilote automatique (ordinateur, fantôme) */
+function dragAuto(s, prof, rng) {
+  const c = s.car; if (!s.go || s.fin || s.g >= c.nG - 1 || s.sh > 0) return;
+  if (s.tgt === undefined) s.tgt = Math.min(1.02, prof.sh[0] + (rng() - 0.5) * 2 * prof.sh[1]);
+  if (s.rpm >= s.tgt || (s.rpm >= 1 && s.lim > prof.late)) { dragShift(s); s.tgt = undefined; }
+}
+const gauss = (rng, m, sd) => m + (rng() + rng() + rng() - 1.5) * sd * 1.15;
+/* simulation complète d'une moto automatique : renvoie son temps */
+function dragSimTime(car, L, prof, seed) {
+  const rng = mulberry(seed), s = dragState(car), rt = Math.max(0.08, gauss(rng, prof.rt[0], prof.rt[1])); s.go = true; s.launch = rt < car.win ? 1.12 : 1;
+  const dt = 1 / 120; while (s.d < L && s.t < 90) { dragAuto(s, prof, rng); dragStep(s, dt); } return s.t + rt;
+}
+/* rendu : vue de côté, deux couloirs, parallaxe */
+function dragBg(W, H) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const hz = H * 0.52;
+  const sky = g.createLinearGradient(0, 0, 0, hz + 1); sky.addColorStop(0, '#1d2550'); sky.addColorStop(0.55, '#c9603a'); sky.addColorStop(1, '#ffb35a'); g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+  const sun = g.createRadialGradient(W * 0.72, hz - 20, 10, W * 0.72, hz - 20, W * 0.4); sun.addColorStop(0, '#fff3c4'); sun.addColorStop(0.25, '#ffcf7a88'); sun.addColorStop(1, '#ffcf7a00'); g.fillStyle = sun; g.fillRect(0, 0, W, hz);
+  return c;
+}
+function dragCrowd(W, h) {
+  const c = document.createElement('canvas'); c.width = W; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#2a1a14'; g.fillRect(0, 0, W, h);
+  for (let i = 0; i < W * 1.4; i++) { g.fillStyle = ['#e8c07a', '#c84a3a', '#3a6ec8', '#f0e6d0', '#2b2b2b', '#f2b632'][i % 6]; g.beginPath(); g.arc(Math.random() * W, 6 + Math.random() * (h - 18), 2.4 + Math.random() * 2, 0, 7); g.fill(); }
+  g.fillStyle = '#14100c'; g.fillRect(0, h - 10, W, 10);
+  for (let x = 30; x < W; x += 220) { g.fillStyle = '#b5121b'; g.fillRect(x, 4, 96, 20); g.fillStyle = '#fff'; g.font = 'bold 13px Georgia'; g.fillText('BIKER DOGZ', x + 6, 19); }
+  return c;
+}
+function dragSprite(n) { return new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = `img/s/${pad(n)}.webp`; }); }
+const SHQ = { parfait: ['PASSAGE PARFAIT !', '#7dff9a'], 'tôt': ['Un peu tôt', '#ffd76a'], 'trop tôt': ['Trop tôt !', '#ff8f8f'], tard: ['Rupteur !', '#ff8f8f'] };
+function gaugeArc(cx, cy, r, a0, a1) { const p = a => [cx + r * Math.cos(a), cy + r * Math.sin(a)], [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+/* une manche de drag. opt : { me, op, ev, idx, sc, mode: 'live'|'solo'|'replay', prof, ghost: temps, times: [ta,tb] } */
+function dragRun(opt) {
+  return new Promise(async done => {
+    const ev = opt.ev, L = ev.drag, A = dragCar(opt.me), B = opt.op ? dragCar(opt.op) : null, live = opt.mode !== 'replay';
+    const rng = mulberry((Date.now() & 0xffff) + opt.idx * 977);
+    const prof = opt.prof || DAI.run;
+    // l'adversaire : simulé à part, puis rejoué à l'échelle de son temps (fantôme, ordinateur ou rediffusion)
+    let tOp = null, tMeFixed = null;
+    if (opt.mode === 'live' && B) tOp = dragSimTime(B, L, prof, (rng() * 1e9) | 0);
+    if (opt.mode === 'solo' && opt.ghost) tOp = opt.ghost;
+    if (opt.mode === 'replay') { tMeFixed = opt.times[0]; tOp = opt.times[1]; }
+    const traceOf = (car, T) => { const s = dragState(car), r2 = mulberry(4242), pts = []; s.go = true; const dt = 1 / 60; while (s.d < L && s.t < 90) { dragAuto(s, DAI.legende, r2); dragStep(s, dt); pts.push([s.t, s.d, s.v, s.g, s.rpm]); } const k = T / s.t; return pts.map(p => [p[0] * k, p[1], p[2] / k, p[3], p[4]]); };
+    const trB = tOp && (B || opt.mode === 'solo') ? traceOf(B || A, tOp) : null, trA = tMeFixed ? traceOf(A, tMeFixed) : null;
+    const at = (tr, t) => { if (!tr || t <= 0) return [0, 0, 0, 0.12]; let lo = 0, hi = tr.length - 1; if (t >= tr[hi][0]) return [L, tr[hi][2], tr[hi][3], 0.3]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] < t) lo = m; else hi = m; } return [tr[lo][1], tr[lo][2], tr[lo][3], tr[lo][4]]; };
+    const ar = $('#arena') || document.body;
+    const d = document.createElement('div'); d.className = 'drag'; d.innerHTML = `
+      <div class="dgtop"><div><small>${esc(ev.nm)}${opt.mode === 'solo' ? ' · contre la montre' : ''}</small><b>Manche ${opt.idx + 1} / 5</b></div><div class="dgsc">Toi <b>${opt.sc[0]}</b> – <b>${opt.sc[1]}</b></div></div>
+      <div class="dgdist"><small id="dgD">0 m / ${L} m</small><div class="tr"></div><span class="dgdot me" style="background-image:url(${img(opt.me.n)})"></span>${B || opt.ghost ? `<span class="dgdot dgop" style="background-image:url(${img((opt.op || opt.me).n)})"></span>` : ''}<span class="fl">🏁</span></div>
+      <canvas class="dgcv"></canvas>
+      <div class="dgtree" id="dgT"><i></i><i></i><i></i><i class="gr"></i></div>
+      <div class="dgmsg" id="dgM"></div>
+      <div class="dghud">
+        <div class="dgrow"><div class="me"><img src="${img(opt.me.n)}" alt=""><div><b>${esc(opt.me.c.name)}</b><span>${A.nG} rapports${opt.me.lv > 1 ? ' · ★' + opt.me.lv : ''}</span></div></div>
+          ${B ? `<div class="op"><div><b>${esc(opt.op.c.name)}</b><span id="dgOt">${opt.op.lv > 1 ? '★' + opt.op.lv : ''}</span></div><img src="${img(opt.op.n)}" alt=""></div>` : opt.ghost ? `<div class="op"><div><b>Temps à battre</b><span>${fmtT(opt.ghost)}</span></div></div>` : ''}</div>
+        <div class="dgg"><svg viewBox="0 0 120 110" id="dgTach"></svg><svg viewBox="0 0 160 140" id="dgSpd"></svg><div class="dgear"><b id="dgG">N</b><small>RAPPORT / ${A.nG}</small></div></div>
+        <button class="dgbtn" id="dgB" ${live ? '' : 'disabled'}>${live ? 'DÉPART<small>Touche au feu vert</small>' : 'REDIFFUSION'}</button>
+        <div class="dgfoot" id="dgF">${live ? `Zone verte : ${Math.round(A.z0 * 100)} à ${Math.round(A.z1 * 100)} % du régime · fenêtre de départ ${Math.round(A.win * 1000)} ms` : 'Les courses de chacun, rejouées côte à côte'}</div>
+      </div>`;
+    ar.appendChild(d);
+    const cv = d.querySelector('.dgcv'), g = cv.getContext('2d'); let W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1);
+    const fit = () => { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); bg = dragBg(W, H); crowd = dragCrowd(Math.ceil(W) + 240, 70); };
+    let bg, crowd; fit();
+    const [sA, sB] = await Promise.all([dragSprite(opt.me.n), dragSprite((opt.op || opt.me).n)]);
+    // jauges
+    const D = Math.PI / 180, ta0 = 150 * D, ta1 = 390 * D, tv = t => ta0 + (ta1 - ta0) * t, sa0 = 135 * D, sa1 = 405 * D, sv = t => sa0 + (sa1 - sa0) * t;
+    const tach = d.querySelector('#dgTach'), spdG = d.querySelector('#dgSpd'), vmaxK = Math.max(200, Math.ceil(A.vmax * 3.6 / 40) * 40 + 40);
+    tach.innerHTML = `<path d="${gaugeArc(60, 62, 46, ta0, ta1)}" stroke="#ffffff22" stroke-width="10" fill="none"/><path d="${gaugeArc(60, 62, 46, tv(A.z0 * 0.92), tv(A.z1 * 0.92))}" stroke="#3fff6a" stroke-width="10" fill="none"/><path d="${gaugeArc(60, 62, 46, tv(0.92), ta1)}" stroke="#e33" stroke-width="10" fill="none"/>`
+      + Array.from({ length: 13 }, (_, i) => { const a = tv(i / 12), c = Math.cos(a), s = Math.sin(a); return `<line x1="${60 + c * 35}" y1="${62 + s * 35}" x2="${60 + c * 40}" y2="${62 + s * 40}" stroke="#fff" stroke-width="${i % 2 ? 1 : 2}"/>`; }).join('')
+      + `<line id="tN" x1="60" y1="62" x2="60" y2="20" stroke="#ffd23a" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="62" r="5" fill="#ffd23a"/><text x="60" y="92" fill="#fff" font-size="10" text-anchor="middle" font-weight="800">tr/min</text>`;
+    spdG.innerHTML = `<circle cx="80" cy="78" r="72" fill="#120d09" stroke="#f2b632" stroke-width="2"/><path d="${gaugeArc(80, 78, 64, sa0, sa1)}" stroke="#ffffff1c" stroke-width="9" fill="none"/><path id="sArc" d="" stroke="#f2b632" stroke-width="9" fill="none" stroke-linecap="round"/>`
+      + Array.from({ length: 9 }, (_, i) => { const a = sv(i / 8), c = Math.cos(a), s = Math.sin(a); return `<line x1="${80 + c * 52}" y1="${78 + s * 52}" x2="${80 + c * 44}" y2="${78 + s * 44}" stroke="#fff" stroke-width="2"/>${i > 0 && i < 8 && i % 2 === 0 ? `<text x="${80 + c * 34}" y="${78 + s * 34 + 4}" fill="#d8cbb4" font-size="10" text-anchor="middle">${Math.round(vmaxK * i / 8)}</text>` : ''}`; }).join('')
+      + `<line id="sN" x1="80" y1="78" x2="80" y2="22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="78" r="6" fill="#f2b632"/><text id="sV" x="80" y="112" fill="#fff" font-size="32" font-weight="900" text-anchor="middle">0</text><text x="80" y="126" fill="#f6dc8c" font-size="10" text-anchor="middle" font-weight="700">km/h</text>`;
+    const tN = tach.querySelector('#tN'), sN = spdG.querySelector('#sN'), sV = spdG.querySelector('#sV'), sArc = spdG.querySelector('#sArc'), gEl = d.querySelector('#dgG');
+    const setGauges = (rpm, v, gear) => { const a = tv(Math.min(1.02, rpm) * 0.92); tN.setAttribute('x2', 60 + Math.cos(a) * 42); tN.setAttribute('y2', 62 + Math.sin(a) * 42);
+      const kmh = v * 3.6, f = Math.min(1, kmh / vmaxK), b = sv(f); sN.setAttribute('x2', 80 + Math.cos(b) * 56); sN.setAttribute('y2', 78 + Math.sin(b) * 56); sV.textContent = Math.round(kmh); sArc.setAttribute('d', f > 0.01 ? gaugeArc(80, 78, 64, sa0, b) : ''); gEl.textContent = gear; };
+    const msgEl = d.querySelector('#dgM'); let msgT = 0; const msg = (t, col, sub) => { msgEl.innerHTML = `${t}${sub ? `<small>${sub}</small>` : ''}`; msgEl.style.color = col; msgEl.classList.remove('on'); void msgEl.offsetWidth; msgEl.classList.add('on'); msgT = performance.now(); };
+    // état
+    const sMe = dragState(A); let phase = 'lights', tGreen = 0, tStart = 0, rt = 0, falseSt = 0, finMe = 0, finOp = 0, cam = 0, last = performance.now(), off = 0;
+    const tree = d.querySelectorAll('#dgT i'), btn = d.querySelector('#dgB');
+    if (live) engineStart({ a: opt.me, b: B ? opt.op : opt.me }); else engineStart({ a: opt.me, b: B ? opt.op : opt.me });
+    const lights = async () => { for (let i = 0; i < 3; i++) { await sleep(520); tree[i].classList.add('am'); sfx('tap'); } await sleep(700 + Math.random() * 1500); tree.forEach(x => x.classList.remove('am')); tree[3].classList.add('on'); tGreen = performance.now(); phase = 'race';
+      if (!live) { sMe.go = true; return; } if (falseSt) return; btn.innerHTML = 'DÉPART !<small>Maintenant !</small>'; setTimeout(() => { if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; msg('Départ en retard', '#ffd76a', `+${rt.toFixed(2).replace('.', ',')} s`); setBtn(); } }, 1200); };
+    const setBtn = () => { btn.innerHTML = sMe.g >= A.nG - 1 ? 'DERNIER RAPPORT<small>Plein gaz jusqu\'à la ligne !</small>' : 'PASSER LA VITESSE ▲<small>Quand l\'aiguille est dans le vert</small>'; btn.classList.toggle('top', sMe.g >= A.nG - 1); };
+    const press = () => { if (!live || finMe) return;
+      if (phase === 'lights') { if (!falseSt) { falseSt = 1; msg('FAUX DÉPART', '#ff8f8f', '+0,5 s de pénalité'); sfx('lose'); btn.innerHTML = 'ATTENDS…<small>Pénalité</small>'; } return; }
+      if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5;
+        if (!falseSt && rt <= A.win) { sMe.launch = 1.12; msg('DÉPART PARFAIT !', '#7dff9a', `réaction ${Math.round(rt * 1000)} ms`); sfx('nitro'); } else if (!falseSt) msg(rt < 0.45 ? 'Bon départ' : 'Départ lent', rt < 0.45 ? '#fff' : '#ffd76a', `réaction ${Math.round(rt * 1000)} ms`);
+        setBtn(); return; }
+      const q = dragShift(sMe); if (q) { const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
+    btn.onpointerdown = e => { e.preventDefault(); press(); };
+    const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } }; addEventListener('keydown', key);
+    lights();
+    const draw = (meD, meV, opD) => {
+      const pxm = Math.max(5, W / 60); cam += ((meD) - cam) * 0.25; const hz = H * 0.46, laneF = H * 0.97, laneB = H * 0.72;
+      g.drawImage(bg, 0, 0, W, H);
+      const cw = crowd.width; off = (cam * pxm * 0.25) % (cw - W - 20); g.drawImage(crowd, -off, hz - 60, cw, 70);
+      // piste
+      const tr = g.createLinearGradient(0, hz, 0, H); tr.addColorStop(0, '#2b2b2e'); tr.addColorStop(1, '#151517'); g.fillStyle = tr; g.fillRect(0, hz + 10, W, H - hz);
+      g.fillStyle = '#d9d4c8'; g.fillRect(0, hz + 8, W, 4); g.fillStyle = '#9a9a9a'; g.fillRect(0, laneB + (laneF - laneB) * 0.42, W, 5);
+      // repères tous les 50 m et ligne d'arrivée
+      const x0 = W * 0.5; g.font = 'bold 12px system-ui';
+      for (let m = 0; m <= L; m += 50) { const x = x0 + (m - cam) * pxm; if (x < -40 || x > W + 40) continue; g.fillStyle = m === 0 ? '#fff' : '#ffffff55'; g.fillRect(x, hz + 12, m === 0 ? 4 : 2, H - hz); if (m > 0 && m < L) { g.fillStyle = '#ffffffaa'; g.fillText(m + ' m', x + 4, hz + 26); } }
+      const xf = x0 + (L - cam) * pxm; if (xf < W + 60) { for (let y = hz + 12; y < H; y += 10) for (let k = 0; k < 2; k++) { g.fillStyle = ((y / 10 | 0) + k) % 2 ? '#fff' : '#111'; g.fillRect(xf + k * 8, y, 8, 10); } }
+      // lignes de vitesse
+      const sp = Math.min(1, meV / 70); for (let i = 0; i < 26; i++) { const y = hz + 16 + ((i * 53) % (H - hz - 16)), x = ((i * 137 - cam * pxm * 1.6) % (W + 300) + W + 300) % (W + 300) - 150; g.strokeStyle = `rgba(255,255,255,${0.05 + sp * 0.18})`; g.lineWidth = 1 + (i % 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40 + sp * 160, y); g.stroke(); }
+      const rider = (im, xpos, yb, h, v, ghost) => { if (!im) return; const w = h * im.width / im.height, x = Math.max(-w * 0.3, Math.min(W - w * 0.7, xpos - w * 0.5));
+        if (v > 3) { for (let k = 3; k > 0; k--) { g.globalAlpha = 0.07 * k * Math.min(1, v / 40) * (ghost ? 0.5 : 1); g.drawImage(im, x - k * 12 * Math.min(1, v / 50), yb - h, w, h); } }
+        g.globalAlpha = ghost ? 0.55 : 1; g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(x + w * 0.5, yb - 3, w * 0.45, 7, 0, 0, 7); g.fill();
+        const wh = sMe.go && v < 12 && sMe.launch > 1 && !ghost ? -0.06 : 0; g.save(); g.translate(x + w * 0.85, yb); g.rotate(wh); g.drawImage(im, -w * 0.85, -h, w, h); g.restore(); g.globalAlpha = 1;
+        if (v > 8 && !ghost) { const fl = g.createRadialGradient(x + w * 0.05, yb - h * 0.25, 2, x + w * 0.05, yb - h * 0.25, 40); fl.addColorStop(0, '#bfe8ff'); fl.addColorStop(0.35, '#4aa3ffaa'); fl.addColorStop(1, '#4aa3ff00'); g.fillStyle = fl; g.fillRect(x - 50, yb - h * 0.25 - 34, 90, 68); }
+        if (v < 3 && phase === 'race') { g.fillStyle = 'rgba(230,220,200,.5)'; g.beginPath(); g.arc(x + w * 0.1, yb - 8, 18 + Math.random() * 6, 0, 7); g.fill(); } };
+      if (trB) { const xo = x0 + (opD - cam) * pxm; rider(sB, xo, laneB, H * 0.3, opV, opt.mode === 'solo'); const gap = opD - meD; if (Math.abs(gap) > 25) { g.fillStyle = '#000a'; g.fillRect(gap > 0 ? W - 92 : 6, laneB - H * 0.2, 86, 24); g.fillStyle = gap > 0 ? '#ff8f8f' : '#7dff9a'; g.font = 'bold 14px system-ui'; g.fillText(`${gap > 0 ? '▶ +' : '◀ −'}${Math.round(Math.abs(gap))} m`, gap > 0 ? W - 86 : 12, laneB - H * 0.2 + 17); } }
+      rider(sA, x0 + (meD - cam) * pxm, laneF, H * 0.42, meV, false);
+    };
+    let opV = 0;
+    const loop = now => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      // moi
+      let meD, meV, meG, meR;
+      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, dt);
+        meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = sMe.rpm;
+        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
+      else { const t = phase === 'race' ? (now - tGreen) / 1000 : 0, p = at(trA, t); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (t >= tMeFixed && !finMe) finMe = tMeFixed; }
+      // adversaire
+      let opD = 0; if (trB) { const t = phase === 'race' ? (now - tGreen) / 1000 : 0, p = at(trB, t); opD = p[0]; opV = p[1]; if (tOp && t >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
+      setGauges(meR, meV, meG);
+      d.querySelector('#dgD').textContent = `${Math.round(meD)} m / ${L} m`;
+      d.querySelector('.dgdot.me').style.left = `calc(${meD / L * 100}% - 9px)`; const od = d.querySelector('.dgdot.dgop'); if (od) od.style.left = `calc(${opD / L * 100}% - 9px)`;
+      if (ENGV) { try { engSet(ENGV.a, Math.min(1, Math.max(0.05, meR)), phase === 'race' && !finMe ? 1 : 0.3); engSet(ENGV.b, trB ? Math.min(1, 0.3 + 0.68 * ((opV / ((B || A).vmax)) * 5 % 1)) : 0.05, trB && !finOp ? 1 : 0.2); } catch (e) {} }
+      draw(meD, meV, opD);
+      if (msgT && now - msgT > 1300) { msgEl.classList.remove('on'); msgT = 0; }
+      const allDone = finMe && (!trB || finOp || (now - tGreen) / 1000 > (tOp || 0) + 0.1);
+      if (!allDone) return requestAnimationFrame(loop);
+      removeEventListener('keydown', key); engineStop();
+      setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d }); }, 300);
+    };
+    requestAnimationFrame(loop);
+  });
+}
+/* manche intégrée à une course en 5 épreuves (ordinateur ou défi ami rejoué) */
+async function duelDrag(r, i, sc) {
+  const replay = !!(r.ch && r.ch.drag);
+  const lvl = (MCTX && MCTX.lvl) || 'run';
+  const res = await dragRun({ me: r.a, op: r.b, ev: r.ev, idx: i, sc, mode: replay ? 'replay' : 'live', prof: DAI[lvl] || DAI.run, times: replay ? [r.ta, r.tb] : null });
+  if (!replay) { r.ta = res.tMe; r.tb = res.tOp; st.dragBest = st.dragBest || {}; const k = r.ev.id, ms = Math.round(r.ta * 1000); if (!st.dragBest[k] || ms < st.dragBest[k]) st.dragBest[k] = ms; save(); }
+  r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
+  const d = res.el; d.querySelector('#dgB').style.visibility = 'hidden'; d.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${r.w === 0 ? 'good' : 'bad'}"><b>${r.w === 0 ? 'GAGNÉ' : 'PERDU'}</b><span>${fmtT(r.ta)} contre ${fmtT(r.tb)}</span><button class="btn ghost" id="dgN">${i < 4 ? 'Manche suivante' : 'Résultat'}</button></div>`);
+  sc[r.w === 0 ? 0 : 1]++; const s0 = $('#sc0'), s1 = $('#sc1'); if (s0) { s0.textContent = sc[0]; s1.textContent = sc[1]; }
+  sfx(r.w === 0 ? 'rare' : 'lose');
+  await new Promise(ok => { let gone = false; const close = () => { if (gone) return; gone = true; d.classList.add('out'); setTimeout(() => { d.remove(); ok(); }, 250); }; d.querySelector('#dgN').onclick = close; d.querySelector('#dgB').onclick = null; setTimeout(close, 6000); });
+}
+/* défi drag : après le placement, chacun fait ses 5 manches contre la montre (ou contre le fantôme de l'ami) */
+async function dragSolo(racers, evs, ghosts) {
+  const out = [], sc = [0, 0];
+  for (let i = 0; i < 5; i++) {
+    const res = await dragRun({ me: racers[i], op: null, ev: evs[i], idx: i, sc, mode: 'solo', ghost: ghosts ? ghosts[i] / 1000 : null });
+    out.push(Math.round(res.tMe * 1000)); st.dragBest = st.dragBest || {}; if (!st.dragBest[evs[i].id] || out[i] < st.dragBest[evs[i].id]) st.dragBest[evs[i].id] = out[i];
+    if (ghosts) { if (res.tMe <= ghosts[i] / 1000) sc[0]++; else sc[1]++; }
+    const d = res.el; d.querySelector('#dgB').style.visibility = 'hidden'; d.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${!ghosts || res.tMe <= ghosts[i] / 1000 ? 'good' : 'bad'}"><b>${fmtT(res.tMe)}</b><span>${ghosts ? (res.tMe <= ghosts[i] / 1000 ? 'Plus rapide que ton ami' : 'Plus lent que ton ami') : 'Temps enregistré'}</span><button class="btn ghost" id="dgN">${i < 4 ? 'Manche suivante' : 'Envoyer mes temps'}</button></div>`);
+    await new Promise(ok => { let gone = false; const close = () => { if (gone) return; gone = true; d.remove(); ok(); }; d.querySelector('#dgN').onclick = close; setTimeout(close, 7000); });
+  }
+  save(); return out;
+}
+/* lancement depuis la page Course */
+function dragModal() {
+  if (rsel.length !== 5) { toast('Compose d\'abord ton équipe de 5 pilotes (plus bas sur la page)'); return; }
+  let L = st.dragL || 'd400', who = 'cpu', lvl = clvl === 'ami' ? 'run' : clvl; const amis = MPON() ? Object.entries(st.amis || {}) : [];
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { const B = st.dragBest || {};
+    m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>🏁 Drag</h2><div class="sub">5 manches en ligne droite · ton équipe actuelle · tu fais le départ et les passages de vitesse</div>
+      <p class="note">Distance</p><div class="seg">${[['d400', '400 m', 'sprint'], ['d1000', '1000 m', 'plus de rapports']].map(([k, a, b]) => `<button data-l="${k}" aria-pressed="${L === k}">${a}<small> ${b}${B[k] ? ' · record ' + fmtT(B[k] / 1000) : ''}</small></button>`).join('')}</div>
+      <p class="note">Adversaire</p><div class="seg">${[['balade', 'Balade'], ['run', 'Run'], ['legende', 'Légende']].map(([k, a]) => `<button data-v="${k}" aria-pressed="${who === 'cpu' && lvl === k}">${a}</button>`).join('')}</div>
+      ${amis.length ? `<p class="note">ou défie un ami (il court contre tes temps)</p><div class="tami">${amis.map(([u, f]) => `<button class="chip ${who === u ? 'on' : ''}" data-f="${u}">${esc(f.nom || 'Ami')}</button>`).join('')}</div>` : ''}
+      <div class="acts"><button class="btn red" id="dgGo">${who === 'cpu' ? 'Lancer la course' : 'Envoyer le défi'}</button><button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+    m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { L = b.dataset.l; st.dragL = L; draw(); });
+    m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { lvl = b.dataset.v; who = 'cpu'; draw(); });
+    m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { who = b.dataset.f; draw(); });
+    $('#dgGo', m).onclick = async () => { const g = $('#dgGo', m); g.disabled = true; st.teams.race = rsel.slice(); save();
+      if (who === 'cpu') { m.remove(); startMatch(rsel.slice(), null, { kind: 'free', lvl, drag: L }); return; }
+      const f = st.amis[who] || {}; try { const ev = [L, L, L, L, L]; const id = await window.BDMP.create(fbUser, MP.me, { uid: who, nom: f.nom }, ev, 'drag'); m.remove();
+        defiPlace({ id, a: fbUser.uid, b: who, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode: 'drag' }); } catch (e) { g.disabled = false; toast('Envoi impossible (réseau ?)'); } };
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
+
 /* ===== NOUVEAUTÉS (aide de jeu, décors, Draft…) ===== */
 /* BIKER DOGZ — nouveautés : aide de jeu sur table, collection physique, décors du garage, récompenses de clan,
    histoire des clans, mode Draft, partage en image, rareté réelle, historique des courses.
@@ -2928,9 +3154,10 @@ P.combatHook = () => {
   const anchor = sec.querySelector('.bossd') || sec.querySelector('.pmode'); if (!anchor) return;
   const d = document.createElement('div'); d.className = 'erow plusrow';
   d.innerHTML = `<button class="eb" id="pDraft"><span class="pic">🎴</span><b>Mode Draft</b><span>5 pilotes piochés au hasard · tout le monde en ★1${st.draftW ? ' · ' + st.draftW + ' victoire' + (st.draftW > 1 ? 's' : '') : ''}</span></button>
+    <button class="eb hot" id="pDrag"><span class="pic">🏁</span><b>Drag</b><span>400 m ou 1000 m · départ et vitesses à la main</span></button>
     <button class="eb" id="pHist"><span class="pic">🕘</span><b>Historique</b><span>${(st.hist || []).length} course${(st.hist || []).length > 1 ? 's' : ''} enregistrée${(st.hist || []).length > 1 ? 's' : ''}</span></button>`;
   anchor.insertAdjacentElement('afterend', d);
-  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal;
+  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal; $('#pDrag').onclick = dragModal;
 };
 P.routeHook = () => {
   $('#main').querySelectorAll('.rcl').forEach(a => { const b0 = a.querySelector('[data-r]'); if (!b0) return; const cl = +b0.dataset.r, R = st.route || {};
