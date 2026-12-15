@@ -2589,6 +2589,7 @@ function dragRun(opt) {
       const kmh = v * 3.6, f = Math.min(1, kmh / vmaxK), b = sv(f); sN.setAttribute('x2', 80 + Math.cos(b) * 56); sN.setAttribute('y2', 78 + Math.sin(b) * 56); sV.textContent = Math.round(kmh); sArc.setAttribute('d', f > 0.01 ? gaugeArc(80, 78, 64, sa0, b) : ''); gEl.textContent = gear; };
     const msgEl = d.querySelector('#dgM'); let msgT = 0; const msg = (t, col, sub) => { msgEl.innerHTML = `${t}${sub ? `<small>${sub}</small>` : ''}`; msgEl.style.color = col; msgEl.classList.remove('on'); void msgEl.offsetWidth; msgEl.classList.add('on'); msgT = performance.now(); };
     // état
+    const fx = { punch: 0, bf: 0, flash: 0, smoke: [] };
     const sMe = dragState(A); let phase = 'lights', tGreen = 0, tStart = 0, rt = 0, falseSt = 0, finMe = 0, finOp = 0, cam = 0, last = performance.now(), off = 0;
     const tree = d.querySelectorAll('#dgT i'), btn = d.querySelector('#dgB');
     if (live) engineStart({ a: opt.me, b: B ? opt.op : opt.me }); else engineStart({ a: opt.me, b: B ? opt.op : opt.me });
@@ -2598,56 +2599,88 @@ function dragRun(opt) {
     const press = () => { if (!live || finMe) return;
       if (phase === 'lights') { if (!falseSt) { falseSt = 1; msg('FAUX DÉPART', '#ff8f8f', '+0,5 s de pénalité'); sfx('lose'); btn.innerHTML = 'ATTENDS…<small>Pénalité</small>'; } return; }
       if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5;
-        if (!falseSt && rt <= A.win) { sMe.launch = 1.12; msg('DÉPART PARFAIT !', '#7dff9a', `réaction ${Math.round(rt * 1000)} ms`); sfx('nitro'); } else if (!falseSt) msg(rt < 0.45 ? 'Bon départ' : 'Départ lent', rt < 0.45 ? '#fff' : '#ffd76a', `réaction ${Math.round(rt * 1000)} ms`);
+        if (!falseSt && rt <= A.win) { sMe.launch = 1.12; fx.punch = 0.8; fx.flash = 0.25; msg('DÉPART PARFAIT !', '#7dff9a', `réaction ${Math.round(rt * 1000)} ms`); sfx('nitro'); } else if (!falseSt) msg(rt < 0.45 ? 'Bon départ' : 'Départ lent', rt < 0.45 ? '#fff' : '#ffd76a', `réaction ${Math.round(rt * 1000)} ms`);
         setBtn(); return; }
-      const q = dragShift(sMe); if (q) { const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
+      const q = dragShift(sMe); if (q) { const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); fx.punch = q === 'parfait' ? 1 : 0.55; fx.bf = 1; fx.flash = q === 'parfait' ? 0.3 : 0.12; pop(); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
     btn.onpointerdown = e => { e.preventDefault(); press(); };
     const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } }; addEventListener('keydown', key);
     lights();
-    const draw = (meD, meV, opD) => {
-      const pxm = Math.max(5, W / 60); cam += ((meD) - cam) * 0.25; const hz = H * 0.46, laneF = H * 0.97, laneB = H * 0.72;
-      g.drawImage(bg, 0, 0, W, H);
-      const cw = crowd.width; off = (cam * pxm * 0.25) % (cw - W - 20); g.drawImage(crowd, -off, hz - 60, cw, 70);
-      // piste
-      const tr = g.createLinearGradient(0, hz, 0, H); tr.addColorStop(0, '#2b2b2e'); tr.addColorStop(1, '#151517'); g.fillStyle = tr; g.fillRect(0, hz + 10, W, H - hz);
-      g.fillStyle = '#d9d4c8'; g.fillRect(0, hz + 8, W, 4); g.fillStyle = '#9a9a9a'; g.fillRect(0, laneB + (laneF - laneB) * 0.42, W, 5);
-      // repères tous les 50 m et ligne d'arrivée
-      const x0 = W * 0.5; g.font = 'bold 12px system-ui';
-      for (let m = 0; m <= L; m += 50) { const x = x0 + (m - cam) * pxm; if (x < -40 || x > W + 40) continue; g.fillStyle = m === 0 ? '#fff' : '#ffffff55'; g.fillRect(x, hz + 12, m === 0 ? 4 : 2, H - hz); if (m > 0 && m < L) { g.fillStyle = '#ffffffaa'; g.fillText(m + ' m', x + 4, hz + 26); } }
-      const xf = x0 + (L - cam) * pxm; if (xf < W + 60) { for (let y = hz + 12; y < H; y += 10) for (let k = 0; k < 2; k++) { g.fillStyle = ((y / 10 | 0) + k) % 2 ? '#fff' : '#111'; g.fillRect(xf + k * 8, y, 8, 10); } }
-      // lignes de vitesse
-      const sp = Math.min(1, meV / 70); for (let i = 0; i < 26; i++) { const y = hz + 16 + ((i * 53) % (H - hz - 16)), x = ((i * 137 - cam * pxm * 1.6) % (W + 300) + W + 300) % (W + 300) - 150; g.strokeStyle = `rgba(255,255,255,${0.05 + sp * 0.18})`; g.lineWidth = 1 + (i % 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40 + sp * 160, y); g.stroke(); }
-      const rider = (im, xpos, yb, h, v, ghost) => { if (!im) return; const w = h * im.width / im.height, x = Math.max(-w * 0.3, Math.min(W - w * 0.7, xpos - w * 0.5));
-        if (v > 3) { for (let k = 3; k > 0; k--) { g.globalAlpha = 0.07 * k * Math.min(1, v / 40) * (ghost ? 0.5 : 1); g.drawImage(im, x - k * 12 * Math.min(1, v / 50), yb - h, w, h); } }
+    const TS = 1.45; let tSim = 0, slow = 0;
+    const pop = () => { if (sndOn() && ac()) try { noise(0.09, 0.5, 1600, 180); noise(0.06, 0.35, 900, 120, 0.07); } catch (e) {} };
+    let wind = null; const windOn = () => { if (wind || !sndOn() || !ac() || !NB) return; try { const s = AC.createBufferSource(), bp = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = NB; s.loop = true; bp.type = 'bandpass'; bp.Q.value = 0.6; bp.frequency.value = 500; gn.gain.value = 0; s.connect(bp).connect(gn).connect(MG); s.start(); wind = { s, bp, gn }; } catch (e) {} };
+    const windSet = sp => { if (!wind) return; try { const t = AC.currentTime; wind.gn.gain.setTargetAtTime(0.02 + sp * 0.22, t, 0.1); wind.bp.frequency.setTargetAtTime(400 + sp * 2200, t, 0.1); } catch (e) {} };
+    const windOff = () => { if (!wind) return; try { wind.gn.gain.setTargetAtTime(0, AC.currentTime, 0.1); const w = wind; setTimeout(() => { try { w.s.stop(); } catch (e) {} }, 400); } catch (e) {} wind = null; };
+    const poles = Array.from({ length: 40 }, (_, i) => ({ m: i * 13 + 6, k: i % 3 }));
+    const draw = (meD, meV, opD, dt) => {
+      const sp = Math.min(1, meV / 75), pxm = Math.max(9, W / 26); cam += (meD - cam) * Math.min(1, dt * 14);
+      fx.punch = Math.max(0, fx.punch - dt * 3.2); fx.flash = Math.max(0, fx.flash - dt * 2.5); fx.bf = Math.max(0, fx.bf - dt * 6);
+      const hz = H * 0.46, laneF = H * 0.97, laneB = H * 0.72, zoom = 1 - sp * 0.1 + fx.punch * 0.045, sh = (sp * sp * 3.2 + (sMe.rpm >= 1 && live ? 2.5 : 0) + fx.punch * 3) * (RM ? 0 : 1);
+      g.save(); g.translate(W / 2 + (Math.random() - 0.5) * sh, H * 0.7 + (Math.random() - 0.5) * sh); g.rotate(-sp * 0.012); g.scale(zoom, zoom); g.translate(-W / 2, -H * 0.7);
+      g.drawImage(bg, -W * 0.1, -H * 0.1, W * 1.2, H * 1.2);
+      // tribunes, étirées par la vitesse
+      const cw = crowd.width; off = (cam * pxm * 0.3) % (cw - W - 40);
+      for (let k = 0; k < (sp > 0.25 ? 4 : 1); k++) { g.globalAlpha = k ? 0.22 : 1; g.drawImage(crowd, -off - 20 - k * sp * 26, hz - 60, cw + 40, 70); } g.globalAlpha = 1;
+      // piste et coutures du bitume
+      const tr = g.createLinearGradient(0, hz, 0, H * 1.1); tr.addColorStop(0, '#2b2b2e'); tr.addColorStop(1, '#151517'); g.fillStyle = tr; g.fillRect(-W * 0.1, hz + 10, W * 1.2, H);
+      g.fillStyle = '#d9d4c8'; g.fillRect(-W * 0.1, hz + 8, W * 1.2, 4); g.fillStyle = '#9a9a9a'; g.fillRect(-W * 0.1, laneB + (laneF - laneB) * 0.42, W * 1.2, 5);
+      const x0 = W * 0.42 + fx.punch * W * 0.07; g.font = 'bold 13px system-ui';
+      for (let m = 0; m <= L; m += 5) { const x = x0 + (m - cam) * pxm; if (x < -60 || x > W + 60) continue; g.fillStyle = m % 50 === 0 ? (m === 0 ? '#fff' : '#ffffff66') : '#ffffff10'; g.fillRect(x, hz + 12, m % 50 === 0 ? 3 : 2 + sp * 30, H); if (m % 50 === 0 && m > 0 && m < L) { g.fillStyle = '#ffffffbb'; g.fillText(m + ' m', x + 5, hz + 28); } }
+      const xf = x0 + (L - cam) * pxm; if (xf < W + 80) { for (let y = hz + 12; y < H * 1.1; y += 12) for (let k = 0; k < 3; k++) { g.fillStyle = ((y / 12 | 0) + k) % 2 ? '#fff' : '#111'; g.fillRect(xf + k * 10, y, 10, 12); } }
+      // plots au bord du couloir du fond
+      for (let m = 4; m < L + 40; m += 8) { const x = x0 + (m - cam) * pxm; if (x < -30 || x > W + 30) continue; g.fillStyle = '#ff7a1a'; g.beginPath(); g.moveTo(x, hz + 22); g.lineTo(x + 7, hz + 22); g.lineTo(x + 3.5, hz + 8); g.fill(); }
+      // traînées de vent et débris
+      for (let i = 0; i < 34; i++) { const y = hz + 16 + ((i * 53) % (H - hz - 10)), x = ((i * 137 - cam * pxm * 1.8) % (W + 400) + W + 400) % (W + 400) - 200; g.strokeStyle = `rgba(255,255,255,${0.04 + sp * 0.22})`; g.lineWidth = 1 + (i % 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30 + sp * 260, y); g.stroke(); }
+      if (sp > 0.2) for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(200,190,170,${0.3 * sp})`; g.fillRect(Math.random() * W, laneB + Math.random() * (H - laneB), 2 + sp * 18, 2); }
+      const rider = (im, xpos, yb, h, v, ghost, mine) => { if (!im) return; const w = h * im.width / im.height, x = Math.max(-w * 0.3, Math.min(W - w * 0.7, xpos - w * 0.5)), vib = mine && v > 1 ? (Math.random() - 0.5) * (1 + sp * 2.5) : 0;
+        if (v > 3) { for (let k = 4; k > 0; k--) { g.globalAlpha = 0.07 * k * Math.min(1, v / 35) * (ghost ? 0.5 : 1); g.drawImage(im, x - k * 16 * Math.min(1, v / 45), yb - h + vib, w, h); } }
         g.globalAlpha = ghost ? 0.55 : 1; g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(x + w * 0.5, yb - 3, w * 0.45, 7, 0, 0, 7); g.fill();
-        const wh = sMe.go && v < 12 && sMe.launch > 1 && !ghost ? -0.06 : 0; g.save(); g.translate(x + w * 0.85, yb); g.rotate(wh); g.drawImage(im, -w * 0.85, -h, w, h); g.restore(); g.globalAlpha = 1;
-        if (v > 8 && !ghost) { const fl = g.createRadialGradient(x + w * 0.05, yb - h * 0.25, 2, x + w * 0.05, yb - h * 0.25, 40); fl.addColorStop(0, '#bfe8ff'); fl.addColorStop(0.35, '#4aa3ffaa'); fl.addColorStop(1, '#4aa3ff00'); g.fillStyle = fl; g.fillRect(x - 50, yb - h * 0.25 - 34, 90, 68); }
-        if (v < 3 && phase === 'race') { g.fillStyle = 'rgba(230,220,200,.5)'; g.beginPath(); g.arc(x + w * 0.1, yb - 8, 18 + Math.random() * 6, 0, 7); g.fill(); } };
-      if (trB) { const xo = x0 + (opD - cam) * pxm; rider(sB, xo, laneB, H * 0.3, opV, opt.mode === 'solo'); const gap = opD - meD; if (Math.abs(gap) > 25) { g.fillStyle = '#000a'; g.fillRect(gap > 0 ? W - 92 : 6, laneB - H * 0.2, 86, 24); g.fillStyle = gap > 0 ? '#ff8f8f' : '#7dff9a'; g.font = 'bold 14px system-ui'; g.fillText(`${gap > 0 ? '▶ +' : '◀ −'}${Math.round(Math.abs(gap))} m`, gap > 0 ? W - 86 : 12, laneB - H * 0.2 + 17); } }
-      rider(sA, x0 + (meD - cam) * pxm, laneF, H * 0.42, meV, false);
+        const wh = mine && sMe.go && sMe.d < 25 && sMe.launch > 1 ? -0.13 * (1 - sMe.d / 25) : mine && sMe.go && sMe.d < 12 ? -0.05 : 0;
+        g.save(); g.translate(x + w * 0.85, yb + vib); g.rotate(wh); g.drawImage(im, -w * 0.85, -h, w, h); g.restore(); g.globalAlpha = 1;
+        if (mine && fx.bf > 0) { const fx0 = x + w * 0.02, fy = yb - h * 0.3; const fl = g.createRadialGradient(fx0, fy, 2, fx0, fy, 46 * fx.bf + 10); fl.addColorStop(0, '#fff6c8'); fl.addColorStop(0.3, '#ff9a2a'); fl.addColorStop(1, '#ff3a0000'); g.fillStyle = fl; g.beginPath(); g.ellipse(fx0 - 20, fy, 60 * fx.bf + 10, 18 * fx.bf + 5, 0, 0, 7); g.fill(); }
+        else if (v > 8 && !ghost) { const fl = g.createRadialGradient(x + w * 0.05, yb - h * 0.25, 2, x + w * 0.05, yb - h * 0.25, 44); fl.addColorStop(0, '#bfe8ff'); fl.addColorStop(0.35, '#4aa3ffaa'); fl.addColorStop(1, '#4aa3ff00'); g.fillStyle = fl; g.fillRect(x - 56, yb - h * 0.25 - 36, 100, 72); }
+        if (mine) { // fumée de burnout pendant les feux et au départ
+          if ((phase === 'lights' && live) || (sMe.go && sMe.d < 30)) for (let k = 0; k < 2; k++) fx.smoke.push({ x: x + w * 0.12, y: yb - 10, r: 10, a: 0.55, vx: -40 - Math.random() * 60 - v * 20, vy: -10 - Math.random() * 20 });
+          fx.smoke = fx.smoke.filter(s => (s.a -= dt * 0.7) > 0); for (const s of fx.smoke) { s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 60; g.fillStyle = `rgba(225,220,210,${s.a})`; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); } } };
+      if (trB) { const xo = x0 + (opD - cam) * pxm; rider(sB, xo, laneB, H * 0.3, opV, opt.mode === 'solo', false); }
+      rider(sA, x0 + (meD - cam) * pxm, laneF, H * 0.42, meV, false, true);
+      // poteaux au premier plan, qui passent en flash
+      for (const p of poles) { const x = x0 + (p.m - cam) * pxm * 1.9; if (x < -60 || x > W + 60) continue; const pw = 16 + sp * 40; const gr = g.createLinearGradient(x, 0, x + pw, 0); gr.addColorStop(0, '#0000'); gr.addColorStop(0.5, p.k ? '#1a1410ee' : '#b5121bdd'); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(x, -H * 0.1, pw, H * 1.2); }
+      g.restore();
+      // effet tunnel et éclair
+      if (sp > 0.15) { const vg = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * (0.55 - sp * 0.2), W / 2, H * 0.6, Math.max(W, H) * 0.75); vg.addColorStop(0, '#0000'); vg.addColorStop(1, `rgba(0,0,0,${0.15 + sp * 0.45})`); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+      if (fx.flash > 0) { g.fillStyle = `rgba(255,255,255,${fx.flash})`; g.fillRect(0, 0, W, H); }
+      if (slow) { g.fillStyle = '#000a'; g.fillRect(0, H * 0.06, W, 34); g.fillStyle = '#f6dc8c'; g.font = 'bold 20px Georgia'; g.textAlign = 'center'; g.fillText('PHOTO FINISH', W / 2, H * 0.06 + 24); g.textAlign = 'left'; }
+      d.classList.toggle('redl', live && sMe.rpm >= 1 && sMe.go && !finMe);
+      sV.setAttribute('transform', meV * 3.6 > 160 && !RM ? `translate(${((Math.random() - 0.5) * sp * 2.4).toFixed(1)} ${((Math.random() - 0.5) * sp * 2.4).toFixed(1)})` : '');
     };
     let opV = 0;
     const loop = now => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+      const ts = TS * (slow ? 0.3 : 1), dt = rdt * ts; if (phase === 'race') tSim += dt;
       // moi
       let meD, meV, meG, meR;
-      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, dt);
-        meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = sMe.rpm;
-        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
-      else { const t = phase === 'race' ? (now - tGreen) / 1000 : 0, p = at(trA, t); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (t >= tMeFixed && !finMe) finMe = tMeFixed; }
+      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
+        meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = Math.min(1.03, sMe.rpm + (sMe.go ? (Math.random() - 0.5) * 0.012 : 0));
+        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
+      else { const p = at(trA, phase === 'race' ? tSim : 0); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (phase === 'race' && p[2] !== lastG) { if (lastG >= 0 && p[2] > lastG) { fx.bf = 1; fx.punch = 0.6; pop(); } lastG = p[2]; } if (tSim >= tMeFixed && !finMe) finMe = tMeFixed; }
       // adversaire
-      let opD = 0; if (trB) { const t = phase === 'race' ? (now - tGreen) / 1000 : 0, p = at(trB, t); opD = p[0]; opV = p[1]; if (tOp && t >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
+      let opD = 0; if (trB) { const p = at(trB, phase === 'race' ? tSim : 0); opD = p[0]; opV = p[1]; if (tOp && tSim >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
+      // ralenti photo-finish
+      if (trB && !slow && phase === 'race' && meD > L - 30 && opD > L - 30 && Math.abs(meD - opD) < 6 && !finMe && !finOp) slow = 1;
+      if (slow && (finMe || meD >= L) && (finOp || opD >= L)) slow = 0;
       setGauges(meR, meV, meG);
       d.querySelector('#dgD').textContent = `${Math.round(meD)} m / ${L} m`;
       d.querySelector('.dgdot.me').style.left = `calc(${meD / L * 100}% - 9px)`; const od = d.querySelector('.dgdot.dgop'); if (od) od.style.left = `calc(${opD / L * 100}% - 9px)`;
-      if (ENGV) { try { engSet(ENGV.a, Math.min(1, Math.max(0.05, meR)), phase === 'race' && !finMe ? 1 : 0.3); engSet(ENGV.b, trB ? Math.min(1, 0.3 + 0.68 * ((opV / ((B || A).vmax)) * 5 % 1)) : 0.05, trB && !finOp ? 1 : 0.2); } catch (e) {} }
-      draw(meD, meV, opD);
+      if (phase === 'race') windOn(); windSet(Math.min(1, meV / 75));
+      if (ENGV) { try { engSet(ENGV.a, Math.min(1, Math.max(0.05, meR)), phase === 'race' && !finMe ? 1 : live && phase === 'lights' ? 0.8 : 0.3); engSet(ENGV.b, trB ? Math.min(1, 0.3 + 0.68 * ((opV / ((B || A).vmax)) * 5 % 1)) : 0.05, trB && !finOp ? 1 : 0.2); } catch (e) {} }
+      draw(meD, meV, opD, rdt);
       if (msgT && now - msgT > 1300) { msgEl.classList.remove('on'); msgT = 0; }
-      const allDone = finMe && (!trB || finOp || (now - tGreen) / 1000 > (tOp || 0) + 0.1);
+      const allDone = finMe && (!trB || finOp || tSim > (tOp || 0) + 0.1);
       if (!allDone) return requestAnimationFrame(loop);
-      removeEventListener('keydown', key); engineStop();
+      removeEventListener('keydown', key); engineStop(); windOff();
       setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d }); }, 300);
     };
+    let lastG = -1;
     requestAnimationFrame(loop);
   });
 }
