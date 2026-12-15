@@ -235,6 +235,43 @@ background:linear-gradient(#ffdf7a,#f2b632 45%,#b77a12);color:#1a1006;box-shadow
 .gsout button:hover,.gsout button:focus-visible{border-color:var(--gold2);transform:translateY(-3px)}
 .gsout em{display:block;margin-top:4px;font-style:normal;font-size:11px;color:var(--mute)}
 .gsout .free .gsc span{display:grid;place-items:center;width:100%;aspect-ratio:5/7;border:2px dashed var(--line);border-radius:10px;font-size:30px;color:var(--mute)}
+
+/* drag : accueil, ligue, défi du jour, défis */
+.modal.dhub .box,.modal.dleague .box,.modal.dlintro .box,.modal.dday .box,.modal.dsk .box,.modal.dpick .box{max-width:560px;display:block;max-height:92vh;overflow-y:auto}
+.dhb{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:#15110e;color:inherit;text-align:left;cursor:pointer}
+.dhb span{font-size:28px}.dhb b{display:block;font-family:Georgia,serif;color:#f6dc8c;font-size:17px}.dhb small{color:var(--mute);font-size:13px}
+.dhb.story{background:linear-gradient(110deg,#1a1640,#3a1630 60%,#15110e);border-color:#7a5cff66}.dhb.day{border-color:#f2b63266;background:linear-gradient(110deg,#2a1d08,#15110e)}
+.dlhd p{color:#e8dcc4;font-size:14px;line-height:1.5;margin:6px 0 4px}
+.dldiv{margin:14px 0;padding:12px;border-radius:14px;background:#15110e;border:1px solid var(--line)}.dldiv.lock{opacity:.6}
+.dldiv h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:Georgia,serif;color:#f6dc8c;font-size:18px}
+.dldiv h3 span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1a1206;font:800 14px sans-serif}
+.dldiv h3 small{color:var(--mute);font:400 12px system-ui}.dldiv h3 em{margin-left:auto;color:#7dff9a;font:700 12px system-ui;font-style:normal}
+.dlrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dlr{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#0b0908;color:inherit;cursor:pointer}
+.dlr img{width:64px;height:64px;object-fit:cover;border-radius:10px}.dlr b{font-size:13px;color:#f4ece0}.dlr small{font-size:10.5px;color:var(--mute)}
+.dlr em{font-style:normal;font-size:11px;font-weight:700;color:var(--mute)}.dlr em.go{color:var(--gold2)}.dlr.won{border-color:#5fd38a88}.dlr.won em{color:#7dff9a}
+.dlr.boss{border-color:#c8102e;background:linear-gradient(#2a0a10,#0b0908)}.dlr.lock{opacity:.45;cursor:default}
+.dlintro .box{text-align:center}.dlk{color:var(--gold2);font-weight:700;letter-spacing:.06em;font-size:12px}
+.dlc{display:block;width:min(60vw,240px);margin:10px auto;border-radius:12px;box-shadow:0 10px 30px #000c,0 0 24px #c8102e55}
+.dlintro h2{font-family:Georgia,serif;margin:4px 0}.dlintro blockquote{margin:8px 6px 12px;font:italic 16px/1.45 Georgia,serif;color:#e8dcc4}
+.dlt{display:inline-flex;flex-direction:column;gap:2px;padding:10px 20px;border-radius:12px;background:#15110e;border:1px solid #f2b63266;margin:4px 0 10px}
+.dlt span{font-size:12px;color:var(--mute)}.dlt b{font-size:26px;color:var(--gold2);font-family:Georgia,serif}.dlt small{font-size:12px;color:var(--mute)}
+.dlsay{max-width:300px;text-align:center;color:#e8dcc4;font:italic 14px/1.4 Georgia,serif;margin:4px 0}
+.dgres .rews{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.dgres .rews span{background:#f2b63222;border:1px solid #f2b63266;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--gold2)}
+.dgres .acts{flex-wrap:wrap}
+.dday .box{text-align:center}.ddc{display:flex;flex-direction:column;gap:4px;margin:12px auto;padding:14px;border-radius:14px;background:linear-gradient(110deg,#2a1d08,#15110e);border:1px solid #f2b63266}
+.ddc b{font:28px Georgia,serif;color:#f6dc8c}.ddc span{color:#e8dcc4}
+.dskl>div{display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0;border-radius:12px;background:#15110e;border:1px solid var(--line)}
+.dskl span{font-size:24px}.dskl div div{flex:1}.dskl b{display:block;font-size:14px}.dskl small{color:var(--mute);font-size:12px}.dskl em{font-style:normal;font-weight:800;color:var(--gold2)}
+.dskl .ok{border-color:#5fd38a88}.dskl .ok em{color:#7dff9a}
+.dskr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dskr div{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;background:#15110e;border:1px solid var(--line)}
+.dskr img{width:42px;height:42px;border-radius:8px;object-fit:cover}.dskr b{font-size:13px;display:block}.dskr small{font-size:11.5px;color:var(--mute)}
+.dpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.dpg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border-radius:12px;border:1px solid var(--line);background:#15110e;color:inherit;cursor:pointer}
+.dpg img{width:70px;height:70px;object-fit:cover;border-radius:10px}.dpg b{font-size:12.5px}.dpg small{font-size:11px;color:var(--mute)}.dpg em{font-style:normal;font-size:10.5px;color:var(--gold2);line-height:1.25}
+.frec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:#0b0908;border:1px solid var(--line);font-size:13px;color:var(--mute)}.frec b{color:var(--gold2)}
+.gxdrag{left:62cqw;top:43.5cqh;padding:.6cqh .8cqw;border-radius:.6cqh;background:#120c06e6;border:.25cqh solid #c9962e;display:flex;flex-direction:column;align-items:center;box-shadow:0 .4cqh .8cqh #000a}
+.gxdrag b{font:700 .85cqw Georgia,serif;letter-spacing:.08em;color:#f6dc8c}.gxdrag span{font:700 .95cqw system-ui;color:#fff}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .maj{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--gold);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 12px 40px #000c;font-weight:700;width:max-content;max-width:calc(100% - 24px)}
 .maj .btn{min-height:40px;font-size:15px;padding:6px 14px}

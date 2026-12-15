@@ -337,6 +337,7 @@ function titles() {
   T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
     ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).some(f => !/^Clan /.test(f))], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
   if (window.PLUS) T.push(...PLUS.titles());
+  T.push(...dragTitles());
   CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
   return T;
 }
@@ -433,7 +434,7 @@ function myStats() {
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
   const P = st.prof || {};
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: (() => { const DB = st.dragBest || {}, o = st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : (DB.d400 || DB.d1000 ? { d: '', s: null } : null); if (o && DB.d400) o.d4 = DB.d400; if (o && DB.d1000) o.d10 = DB.d1000; return o; })(), vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: (() => { const DB = st.dragBest || {}, o = st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : (DB.d400 || DB.d1000 ? { d: '', s: null } : null); const dd = st.dday && st.dday.d === today() && st.dday.t ? st.dday : null; let oo = o || (dd ? { d: '', s: null } : null); if (oo && DB.d400) oo.d4 = DB.d400; if (oo && DB.d1000) oo.d10 = DB.d1000; if (oo && dd) { oo.dd = dd.t; oo.ddd = dd.d; } return oo; })(), vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -445,9 +446,9 @@ async function lbModal() {
   document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
   let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
   rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
-  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; r.d4 = (r.bj && r.bj.d4) || null; r.d10 = (r.bj && r.bj.d10) || null; });
-  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés'], ['d4', 'Drag 400 m'], ['d10', 'Drag 1000 m']]; let k = 'w';
-  const draw = () => { const asc = k === 'd4' || k === 'd10'; const R = rows.slice().sort((a, b) => asc ? ((a[k] || 1e12) - (b[k] || 1e12) || (a.me ? -1 : 1)) : (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
+  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; r.d4 = (r.bj && r.bj.d4) || null; r.d10 = (r.bj && r.bj.d10) || null; r.dd = r.bj && r.bj.ddd === today() ? r.bj.dd : null; });
+  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés'], ['d4', 'Drag 400 m'], ['d10', 'Drag 1000 m'], ['dd', 'Drag du jour']]; let k = window.LBK || 'w'; window.LBK = null;
+  const draw = () => { const asc = k === 'd4' || k === 'd10' || k === 'dd'; const R = rows.slice().sort((a, b) => asc ? ((a[k] || 1e12) - (b[k] || 1e12) || (a.me ? -1 : 1)) : (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
       <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${asc ? (r[k] ? fmtT(r[k] / 1000) : '—') : k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
@@ -823,6 +824,7 @@ function gxHTML(lv) {
       ${GXFR.map(([a, b], i) => `<button class="gxpo" data-po="${posters[i] ?? ''}" style="left:${a * 100}%;width:${(b - a) * 100}%">${posters[i] !== undefined ? `<img src="${img(posters[i], 1)}" alt="${esc(cardOf(posters[i]).name)}">` : ''}</button>`).join('')}
       <div class="gxhon" aria-label="Mur d'honneur"><b>MUR D'HONNEUR</b><div class="gxhg">${hon}</div></div>
       ${lv >= 15 ? `<div class="gxtro" title="${trophGot()} trophée(s)">${gxCup(70)}${gxCup(100)}${gxCup(80)}${trophGot() ? `<em>${trophGot()}</em>` : ''}</div>` : ''}
+      ${(st.dragBest || {}).d400 || (st.dragBest || {}).d1000 ? `<div class="gxdrag"><b>🏁 RECORDS DRAG</b>${st.dragBest.d400 ? `<span>400 m · ${fmtT(st.dragBest.d400 / 1000)}</span>` : ''}${st.dragBest.d1000 ? `<span>1000 m · ${fmtT(st.dragBest.d1000 / 1000)}</span>` : ''}</div>` : ''}
       ${lv >= 20 ? `<svg class="gxtarp" viewBox="0 0 200 130" aria-label="Moto de collection sous sa bâche"><defs><linearGradient id="gtp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6570"/><stop offset=".6" stop-color="#2f343b"/><stop offset="1" stop-color="#15181c"/></linearGradient></defs><ellipse cx="100" cy="122" rx="96" ry="7" fill="#000" opacity=".55"/><circle cx="40" cy="104" r="20" fill="#111"/><circle cx="40" cy="104" r="12" fill="#2b2b2b" stroke="#9a7a3a" stroke-width="2"/><path d="M14 112C12 70 40 40 82 30c20-5 44-6 62 4 22 12 40 34 46 62 2 10-2 18-10 18H70c-10 0-22-2-30-6-8-4-18 0-26 4z" fill="url(#gtp)"/><path d="M60 40c10 20 12 50 8 72M110 30c6 22 6 56 0 84M150 44c4 20 6 44 2 68" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none"/><path d="M30 70c30-10 80-14 140-2" stroke="#fff" stroke-opacity=".12" stroke-width="4" fill="none"/></svg>` : ''}
       ${lv >= 30 ? '<i class="gxcarpet"></i>' : ''}
       <div class="gxfg" id="gxfg">${GXPL.map(([x, w], i) => { const n = on3[i];
@@ -2645,7 +2647,8 @@ function dragRun(opt) {
     const prof = opt.prof || DAI.run;
     // l'adversaire : simulé à part, puis rejoué à l'échelle de son temps (fantôme, ordinateur ou rediffusion)
     let tOp = null, tMeFixed = null;
-    if (opt.mode === 'live' && B) tOp = dragSimTime(B, L, prof, (rng() * 1e9) | 0);
+    if (opt.mode === 'live' && B) tOp = opt.opT || dragSimTime(B, L, prof, (rng() * 1e9) | 0);
+    const DST = { rt: null, ps: false, fs: false, sh: [] };
     if (opt.mode === 'solo' && opt.ghost) tOp = opt.ghost;
     if (opt.mode === 'replay') { tMeFixed = opt.times[0]; tOp = opt.times[1]; }
     const traceOf = (car, T) => { const s = dragState(car), r2 = mulberry(4242), pts = []; s.go = true; const dt = 1 / 60; while (s.d < L && s.t < 90) { dragAuto(s, DAI.legende, r2); dragStep(s, dt); pts.push([s.t, s.d, s.v, s.g, s.rpm]); } const k = T / s.t; return pts.map(p => [p[0] * k, p[1], p[2] / k, p[3], p[4]]); };
@@ -2653,7 +2656,7 @@ function dragRun(opt) {
     const at = (tr, t) => { if (!tr || t <= 0) return [0, 0, 0, 0.12]; let lo = 0, hi = tr.length - 1; if (t >= tr[hi][0]) return [L, tr[hi][2], tr[hi][3], 0.3]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] < t) lo = m; else hi = m; } return [tr[lo][1], tr[lo][2], tr[lo][3], tr[lo][4]]; };
     const ar = $('#arena') || document.body;
     const d = document.createElement('div'); d.className = 'drag'; d.innerHTML = `
-      <div class="dgtop"><div><small>${esc(ev.nm)}${opt.mode === 'solo' ? ' · contre la montre' : ''}</small><b>Manche ${opt.idx + 1} / 5</b></div><div class="dgsc">Toi <b>${opt.sc[0]}</b> – <b>${opt.sc[1]}</b></div></div>
+      <div class="dgtop"><div><small>${esc(ev.nm)}${opt.mode === 'solo' ? ' · contre la montre' : ''}</small><b>${opt.lab ? esc(opt.lab) : `Manche ${opt.idx + 1} / 5`}</b></div>${opt.lab ? '' : `<div class="dgsc">Toi <b>${opt.sc[0]}</b> – <b>${opt.sc[1]}</b></div>`}</div>
       <div class="dgdist"><small id="dgD">0 m / ${L} m</small><div class="tr"></div><span class="dgdot me" style="background-image:url(${img(opt.me.n)})"></span>${B || opt.ghost ? `<span class="dgdot dgop" style="background-image:url(${img((opt.op || opt.me).n)})"></span>` : ''}<span class="fl">🏁</span></div>
       <canvas class="dgcv"></canvas>
       <div class="dgtree" id="dgT"><i></i><i></i><i></i><i class="gr"></i></div>
@@ -2693,10 +2696,10 @@ function dragRun(opt) {
     const setBtn = () => { btn.innerHTML = sMe.g >= A.nG - 1 ? 'DERNIER RAPPORT<small>Plein gaz jusqu\'à la ligne !</small>' : 'PASSER LA VITESSE ▲<small>Quand l\'aiguille est dans le vert</small>'; btn.classList.toggle('top', sMe.g >= A.nG - 1); };
     const press = () => { if (!live || finMe) return;
       if (phase === 'lights') { if (!falseSt) { falseSt = 1; msg('FAUX DÉPART', '#ff8f8f', '+0,5 s de pénalité'); sfx('lose'); btn.innerHTML = 'ATTENDS…<small>Pénalité</small>'; } return; }
-      if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5;
+      if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5; DST.rt = rt; DST.fs = !!falseSt; DST.ps = !falseSt && rt <= A.win;
         if (!falseSt && rt <= A.win) { sMe.launch = 1.12; fx.punch = 0.8; fx.flash = 0.25; msg('DÉPART PARFAIT !', '#7dff9a', `réaction ${Math.round(rt * 1000)} ms`); sfx('nitro'); } else if (!falseSt) msg(rt < 0.45 ? 'Bon départ' : 'Départ lent', rt < 0.45 ? '#fff' : '#ffd76a', `réaction ${Math.round(rt * 1000)} ms`);
         setBtn(); return; }
-      const q = dragShift(sMe); if (q) { const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); fx.punch = q === 'parfait' ? 1 : 0.55; fx.bf = 1; fx.flash = q === 'parfait' ? 0.3 : 0.12; pop(); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
+      const q = dragShift(sMe); if (q) { DST.sh.push(q); const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); fx.punch = q === 'parfait' ? 1 : 0.55; fx.bf = 1; fx.flash = q === 'parfait' ? 0.3 : 0.12; pop(); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
     btn.onpointerdown = e => { e.preventDefault(); press(); };
     const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } }; addEventListener('keydown', key);
     lights();
@@ -2756,7 +2759,7 @@ function dragRun(opt) {
       let meD, meV, meG, meR;
       if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
         meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = Math.min(1.03, sMe.rpm + (sMe.go ? (Math.random() - 0.5) * 0.012 : 0));
-        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
+        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); DST.sh.push('tard'); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
       else { const p = at(trA, phase === 'race' ? tSim : 0); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (phase === 'race' && p[2] !== lastG) { if (lastG >= 0 && p[2] > lastG) { fx.bf = 1; fx.punch = 0.6; pop(); } lastG = p[2]; } if (tSim >= tMeFixed && !finMe) finMe = tMeFixed; }
       // adversaire
       let opD = 0; if (trB) { const p = at(trB, phase === 'race' ? tSim : 0); opD = p[0]; opV = p[1]; if (tOp && tSim >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
@@ -2773,7 +2776,8 @@ function dragRun(opt) {
       const allDone = finMe && (!trB || finOp || tSim > (tOp || 0) + 0.1);
       if (!allDone) return requestAnimationFrame(loop);
       removeEventListener('keydown', key); engineStop(); windOff();
-      setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d }); }, 300);
+      if (live) try { dragAfter(opt, A, B, finMe, tOp, DST); } catch (e) {}
+      setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d, stats: DST }); }, 300);
     };
     let lastG = -1;
     requestAnimationFrame(loop);
@@ -2823,6 +2827,181 @@ function dragModal() {
         defiPlace({ id, a: fbUser.uid, b: who, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode: 'drag' }); } catch (e) { g.disabled = false; toast('Envoi impossible (réseau ?)'); } };
   };
   draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
+
+/* =========================================================
+   LES NUITS DU DRAG : histoire, défi du jour, défis d'adresse, records
+   ========================================================= */
+const DL = [
+  { id: 'am', nm: 'Amateur', sub: 'Les recrues du port', prof: 'balade', blv: 1, riders: [
+    { n: 141, L: 'd400', t: 'Mes lunettes en os me protègent de la neige. Ce soir, elles vont surtout me protéger de ta poussière.' },
+    { n: 142, L: 'd400', t: 'Garde ta chapka bien vissée : à mon départ, ça souffle comme un blizzard.' },
+    { n: 162, L: 'd400', t: 'Je joue à contre-temps… mais au feu vert, je suis toujours pile à l\'heure.' },
+    { n: 104, L: 'd400', t: 'Mes mains sont bandées pour frapper juste. Au départ aussi, je frappe juste.' },
+    { n: 169, L: 'd400', t: 'Tu m\'entendras arriver. Le problème, c\'est que tu m\'entendras aussi partir devant.' },
+    { n: 180, L: 'd400', boss: 1, t: 'Sur mon quai, les basses s\'arrêtent quand je démarre. Ce soir, c\'est toi qui vas écouter.' }] },
+  { id: 'pro', nm: 'Pro', sub: 'La piste de l\'aéroport', prof: 'run', blv: 2, riders: [
+    { n: 172, L: 'd400', t: 'Un sound clash ou un drag, c\'est pareil : celui qui fait le plus de bruit gagne.' },
+    { n: 152, L: 'd400', t: 'Le point de non-retour ? C\'est là que ça devient amusant. Allume tes phares, moi j\'ai ma lampe frontale.' },
+    { n: 80, L: 'd400', t: 'Je ne cours plus que pour les grandes occasions. Estime-toi honoré… et garde tes distances avec mon manteau.' },
+    { n: 119, L: 'd1000', t: 'Plus je vais vite, plus ça brûle. Sur 1000 mètres, j\'ai tout le temps de chauffer.' },
+    { n: 153, L: 'd1000', t: 'Ma VMAX démarre comme une avalanche. Accroche-toi à ton guidon.' },
+    { n: 120, L: 'd1000', boss: 1, t: 'J\'ai gagné ma dernière course sans regarder derrière moi. Je n\'ai pas l\'intention de commencer ce soir.' }] },
+  { id: 'leg', nm: 'Légende', sub: 'La ligne droite des chefs', prof: 'legende', blv: 4, riders: [
+    { n: 139, L: 'd1000', t: 'Je veille à ce que personne ne reste en arrière. Ce soir, je ferai une exception pour toi.' },
+    { n: 40, L: 'd1000', t: 'Je n\'élève jamais la voix. Mon moteur s\'en charge pour moi.' },
+    { n: 60, L: 'd1000', t: 'Regarde bien ma cape rouge. C\'est tout ce que tu vas voir de moi.' },
+    { n: 140, L: 'd1000', t: 'Tout est réglé au millimètre. Il ne reste plus qu\'à te le prouver.' },
+    { n: 160, L: 'd1000', t: 'La nuit, on suit mon étoile. Ce soir, tu ne verras que mon feu arrière.' },
+    { n: 'KQ', L: 'd1000', boss: 1, t: '' }] },
+];
+const KQLINE = { 0: 'Cinq clans. Une seule légende. Montre-moi pourquoi tu mériterais ma couronne.', [QUEEN]: 'Cinq clans. Une seule reine. Incline-toi… ou dépasse-moi.' };
+const dlKQ = () => (st.starter || 1) >= 6 ? QUEEN : 0;
+const dlN = r => r.n === 'KQ' ? dlKQ() : r.n;
+const dlSt = () => { st.dlg = st.dlg || { b: {} }; st.dlg.b = st.dlg.b || {}; return st.dlg; };
+const dlKey = (d, i) => DL[d].id + '-' + i;
+const dlOpen = d => d === 0 || !!dlSt().b[dlKey(d - 1, 5)];
+const dlAvail = (d, i) => dlOpen(d) && (i === 0 || !!dlSt().b[dlKey(d, i - 1)]);
+const dlLv = (d, i) => Math.min(5, DL[d].blv + (i >= 3 ? 1 : 0) + (i === 5 ? 1 : 0));
+const DLT = [[12.6, 12.4, 12.2, 12.0, 11.8, 11.5], [11.4, 11.2, 11.0, 20.6, 20.3, 19.9], [19.7, 19.6, 19.5, 19.4, 19.3, 19.15]];
+function dlTime(d, i) { return DLT[d][i] + (mulberry(7919 * (d + 1) + 131 * i)() - 0.5) * 0.06; }
+const DSK = [
+  { id: 'ps', ic: '🚦', nm: 'Départ parfait', d: 'Réussis un départ dans la fenêtre parfaite', p: 30 },
+  { id: 'cp', ic: '✨', nm: 'Course parfaite', d: 'Départ parfait et tous les passages de vitesse parfaits dans la même course', p: 80 },
+  { id: 'dv', ic: '🐢', nm: 'David contre Goliath', d: 'Gagne contre une moto plus rapide que la tienne', p: 60 },
+  { id: 's4', ic: '⏱️', nm: 'Moins de 10,5 s', d: 'Termine un 400 m en moins de 10,5 secondes', p: 60 },
+  { id: 's10', ic: '🚀', nm: 'Moins de 21 s', d: 'Termine un 1000 m en moins de 21 secondes', p: 80 },
+  { id: 'cm', ic: '🎯', nm: 'Petite moto, gros chrono', d: 'Gagne une course de Drag avec une carte Commune', p: 50 },
+];
+function dragTitles() { const b = dlSt().b, k = (st.dsk || {}); return [['Recrue du Drag', !!b[dlKey(0, 5)]], ['Pro du Drag', !!b[dlKey(1, 5)]], ['Roi du quart de mile', !!b[dlKey(2, 5)]], ['Main en or', !!k.cp]]; }
+/* après chaque course jouée à la main : records par moto, défis d'adresse */
+function dragAfter(opt, A, B, tMe, tOp, S) {
+  if (!tMe) return; const n = opt.me.n, ev = opt.ev.id, ms = Math.round(tMe * 1000);
+  st.drec = st.drec || {}; const R = st.drec[n] = st.drec[n] || {}; const newRec = !R[ev] || ms < R[ev]; if (newRec) R[ev] = ms;
+  st.dragBest = st.dragBest || {}; if (!st.dragBest[ev] || ms < st.dragBest[ev]) st.dragBest[ev] = ms;
+  const win = tOp ? tMe <= tOp : null, K = st.dsk = st.dsk || {}, got = [];
+  const ok = id => { if (!K[id]) { K[id] = Date.now(); const x = DSK.find(y => y.id === id); st.points += x.p; got.push(x); } };
+  if (S.ps) ok('ps');
+  if (S.ps && S.sh.length >= A.nG - 1 && S.sh.every(q => q === 'parfait')) ok('cp');
+  if (win && B && dragCar(opt.op).vmax > A.vmax + 0.5) ok('dv');
+  if (ev === 'd400' && tMe < 10.5) ok('s4'); if (ev === 'd1000' && tMe < 21) ok('s10');
+  if (win && opt.me.c && opt.me.c.rar === 'Commune') ok('cm');
+  save(); hdr();
+  got.forEach((x, i) => setTimeout(() => { toast(`${x.ic} Défi réussi : ${x.nm} (+${x.p} points)`); sfx('rare'); }, 1400 + i * 2700));
+  if (newRec) setTimeout(() => toast(`🏁 Nouveau record pour ${opt.me.c.name} : ${fmtT(tMe)}`), 700);
+}
+/* choix du pilote */
+const dragScore = n => { const c = byId[n] || cardOf(n); return c ? c.V * 0.5 + c.P * 0.45 + c.I * 0.05 : 0; };
+function dragPick(title, filter, cb) {
+  const ids = ownedSet().map(nk).filter(n => gxRiderOk(n) && (!filter || filter(n))).sort((a, b) => dragScore(b) - dragScore(a));
+  const m = document.createElement('div'); m.className = 'modal dpick';
+  if (!ids.length) { toast('Aucun pilote de ta collection ne peut faire cette course'); return; }
+  m.innerHTML = `<div class="box"><h2>${esc(title)}</h2><p class="note">Les plus rapides en ligne droite en premier. Ton record s'affiche sous chaque pilote.</p>
+    <div class="dpg">${ids.map(n => { const c = cardOf(n), r = (st.drec || {})[n] || {}; return `<button data-n="${n}"><img src="${img(n)}" alt=""><b>${esc(c.name)}</b><small>P${c.P} · V${c.V}</small><em>${r.d400 ? '400 : ' + fmtT(r.d400 / 1000) : ''}${r.d1000 ? '<br>1000 : ' + fmtT(r.d1000 / 1000) : ''}</em></button>`; }).join('')}</div>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dpX">Annuler</button></div></div>`;
+  document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.remove(); }); $('#dpX', m).onclick = () => m.remove();
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { m.remove(); cb(nk(b.dataset.n)); });
+}
+/* écran d'accueil du Drag */
+function dragHub() {
+  const m = document.createElement('div'); m.className = 'modal dhub';
+  const b = dlSt().b, done = Object.keys(b).length, D = dayDef(), dd = st.dday && st.dday.d === today() ? st.dday : null, K = st.dsk || {};
+  m.innerHTML = `<div class="box"><h2>🏁 Drag</h2><p class="note">Ligne droite, départ au feu vert et vitesses à la main.</p>
+    <button class="dhb story" id="dhS"><span>🌙</span><div><b>Les Nuits du Drag</b><small>L'histoire · ${done} / 18 courses gagnées${b[dlKey(2, 5)] ? ' · terminée !' : ''}</small></div></button>
+    <button class="dhb day" id="dhD"><span>📅</span><div><b>Défi du jour</b><small>${esc(D.txt)} · ${D.L === 'd400' ? '400 m' : '1000 m'}${dd ? ' · ton temps : ' + fmtT(dd.t / 1000) : ''}</small></div></button>
+    <button class="dhb" id="dhF"><span>🏎️</span><div><b>Course libre</b><small>5 manches avec ton équipe, contre l'ordinateur ou un ami</small></div></button>
+    <button class="dhb" id="dhK"><span>🎯</span><div><b>Défis d'adresse et records</b><small>${DSK.filter(x => K[x.id]).length} / ${DSK.length} défis réussis</small></div></button>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dhX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#dhX', m).onclick = close;
+  $('#dhS', m).onclick = () => { close(); dlModal(); }; $('#dhD', m).onclick = () => { close(); dayModal(); };
+  $('#dhF', m).onclick = () => { close(); dragModal(); }; $('#dhK', m).onclick = () => { close(); dskModal(); };
+}
+/* la ligue */
+function dlModal(focus) {
+  const m = document.createElement('div'); m.className = 'modal dleague'; const b = dlSt().b;
+  m.innerHTML = `<div class="box"><div class="dlhd"><h2>🌙 Les Nuits du Drag</h2><p>Une ligue clandestine de courses en ligne droite, la nuit, sur une vieille piste d'aéroport abandonnée. Personne ne te connaît encore. Bats les 5 pilotes de chaque division, puis son boss, pour monter jusqu'à la Légende.</p></div>
+    ${DL.map((D, d) => `<section class="dldiv ${dlOpen(d) ? '' : 'lock'}"><h3><span>${d + 1}</span>${D.nm}<small>${esc(D.sub)}</small>${b[dlKey(d, 5)] ? '<em>✔ Terminée</em>' : ''}</h3>
+      ${dlOpen(d) ? `<div class="dlrow">${D.riders.map((r, i) => { const n = dlN(r), k = dlKey(d, i), ok = b[k], av = dlAvail(d, i);
+        return `<button class="dlr ${r.boss ? 'boss' : ''} ${ok ? 'won' : ''} ${av ? '' : 'lock'}" data-dl="${d}:${i}" ${av ? '' : 'disabled'}><img src="${img(n)}" alt=""><b>${esc(cardOf(n).name)}</b><small>${r.boss ? 'BOSS · ' : ''}${r.L === 'd400' ? '400 m' : '1000 m'}</small>${ok ? `<em>✔ ${fmtT(ok / 1000)}</em>` : av ? '<em class="go">À battre</em>' : '<em>🔒</em>'}</button>`; }).join('')}</div>` : `<p class="note">🔒 Bats le boss de la division ${d} pour débloquer celle-ci.</p>`}</section>`).join('')}
+    <p class="note">Récompenses : +30 points par pilote battu la première fois, +1 booster et +100 points par boss, un titre de profil par division.</p>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dlX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#dlX', m).onclick = close;
+  m.querySelectorAll('[data-dl]').forEach(x => x.onclick = () => { const [d, i] = x.dataset.dl.split(':').map(Number); close(); dlIntro(d, i); });
+}
+function dlIntro(d, i) {
+  const D = DL[d], r = D.riders[i], n = dlN(r), c = cardOf(n), tOp = dlTime(d, i), line = r.n === 'KQ' ? KQLINE[n] : r.t, best = dlSt().b[dlKey(d, i)];
+  const m = document.createElement('div'); m.className = 'modal dlintro';
+  m.innerHTML = `<div class="box"><small class="dlk">${D.nm} · ${r.boss ? 'BOSS' : 'Pilote ' + (i + 1) + ' / 5'} · ${r.L === 'd400' ? '400 m' : '1000 m'}</small>
+    <img class="dlc" src="${img(n, 1)}" alt="${esc(c.name)}"><h2>${esc(c.name)}</h2><blockquote>« ${esc(line)} »</blockquote>
+    <div class="dlt"><span>Temps à battre</span><b>${fmtT(tOp)}</b>${best ? `<small>Ton meilleur : ${fmtT(best / 1000)}</small>` : ''}</div>
+    <div class="acts" style="justify-content:center"><button class="btn red" id="dlGo">Choisir mon pilote</button><button class="btn ghost" id="dlB">Retour</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); $('#dlB', m).onclick = () => { close(); dlModal(); };
+  $('#dlGo', m).onclick = () => dragPick(`Qui affronte ${c.name} ?`, null, my => { close(); dlRace(d, i, my, tOp); });
+}
+async function dlRace(d, i, my, tOp) {
+  const D = DL[d], r = D.riders[i], n = dlN(r), A = rcard(my), B = aiRacer(n, dlLv(d, i));
+  const res = await dragRun({ me: A, op: B, ev: DRAGEV[r.L], idx: 0, sc: [0, 0], mode: 'live', prof: DAI[D.prof], opT: tOp, lab: `${D.nm} · ${cardOf(n).name}` });
+  const win = res.tMe <= tOp, k = dlKey(d, i), G = dlSt(), first = win && !G.b[k], rew = [];
+  if (win) { const ms = Math.round(res.tMe * 1000); if (!G.b[k] || ms < G.b[k]) G.b[k] = ms; }
+  if (first) { st.points += 30; addXp(25); rew.push('+30 points', '+25 XP'); if (r.boss) { st.bonus = (st.bonus || 0) + 1; st.points += 100; rew.push('+1 booster', '+100 points'); rew.push(`Titre : ${['Recrue du Drag', 'Pro du Drag', 'Roi du quart de mile'][d]}`); } }
+  save(); hdr(); sfx(win ? 'win' : 'lose');
+  const el = res.el; el.querySelector('#dgB').style.visibility = 'hidden';
+  const nextOk = win && (i < 5 ? true : d < 2);
+  el.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${win ? 'good' : 'bad'}"><b>${win ? (r.boss ? 'BOSS BATTU !' : 'GAGNÉ') : 'PERDU'}</b><span>${fmtT(res.tMe)} contre ${fmtT(tOp)}</span>
+    ${win && r.boss ? `<p class="dlsay">${esc(r.n === 'KQ' ? (n === 0 ? 'Le King retire ses gants : « Tu as gagné le droit de rouler à mes côtés. »' : 'La Queen incline la tête : « Les cinq clans connaîtront ton nom. »') : d === 0 ? 'Emperor baisse le volume. La piste de l\'aéroport t\'ouvre ses portes.' : 'Shogun s\'incline. La ligne droite des chefs t\'attend.')}</p>` : !win ? `<p class="dlsay">${res.stats && res.stats.fs ? 'Faux départ… ' : ''}${res.stats && !res.stats.ps ? 'Essaie de partir pile au feu vert. ' : ''}Passe tes vitesses quand l'aiguille est dans le vert.</p>` : ''}
+    ${rew.length ? `<div class="rews">${rew.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+    <div class="acts" style="justify-content:center">${win ? '' : '<button class="btn red" id="dlR">Rejouer</button>'}${nextOk ? '<button class="btn red" id="dlN">Course suivante</button>' : ''}<button class="btn ghost" id="dlQ">La ligue</button></div></div>`);
+  const out = () => el.remove();
+  el.querySelector('#dlQ').onclick = () => { out(); dlModal(); };
+  const rr = el.querySelector('#dlR'); if (rr) rr.onclick = () => { out(); dlRace(d, i, my, tOp); };
+  const nx = el.querySelector('#dlN'); if (nx) nx.onclick = () => { out(); i < 5 ? dlIntro(d, i + 1) : dlIntro(d + 1, 0); };
+}
+/* défi du jour : la même course pour tout le monde */
+function dayDef() {
+  const t = today(), rng = mulberry([...t].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)), L = rng() < 0.5 ? 'd400' : 'd1000', k = Math.floor(rng() * 4), cl = 1 + Math.floor(rng() * 10), rar = ['Commune', 'Rare', 'Épique'][Math.floor(rng() * 3)];
+  const def = [{ txt: `avec une carte ${rar}`, f: n => cardOf(n).rar === rar }, { txt: `avec un pilote du clan ${CLANS[cl].nm}`, f: n => cardOf(n).cl === cl }, { txt: 'avec le pilote de ton choix', f: null }, { txt: `avec une moto ${CLANS[cl].moto}`, f: n => cardOf(n).cl === cl }][k];
+  const ref = def.f ? CARDS.filter(c => c.n >= 1 && c.n <= 200 && def.f(c.n)).sort((a, b) => dragScore(b.n) - dragScore(a.n))[2] || CARDS[5] : byId[100];
+  const goal = dragSimTime(dragCar(aiRacer(ref.n, 2)), DRAGEV[L].drag, DAI.run, 99);
+  return { d: t, L, txt: def.txt, f: def.f, goal };
+}
+function dayModal() {
+  const D = dayDef(), me = st.dday && st.dday.d === D.d ? st.dday : null;
+  const m = document.createElement('div'); m.className = 'modal dday';
+  m.innerHTML = `<div class="box"><h2>📅 Défi du jour</h2><p class="sub">La même course pour tous les joueurs aujourd'hui</p>
+    <div class="ddc"><b>${D.L === 'd400' ? '400 m' : '1000 m'}</b><span>${esc(D.txt)}</span></div>
+    <div class="dlt"><span>Objectif</span><b>${fmtT(D.goal)}</b><small>Bats-le une fois aujourd'hui : +50 points et +30 XP</small></div>
+    ${me ? `<p class="note">Ton meilleur temps aujourd'hui : <b>${fmtT(me.t / 1000)}</b> avec ${esc(cardOf(me.n).name)}${me.ok ? ' · objectif atteint ✔' : ''}</p>` : '<p class="note">Essais illimités : seul ton meilleur temps compte.</p>'}
+    <div class="acts" style="justify-content:center"><button class="btn red" id="ddGo">Choisir mon pilote</button>${MPON() ? '<button class="btn ghost" id="ddLb">Classement du jour</button>' : ''}<button class="btn ghost" id="ddX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#ddX', m).onclick = close;
+  const lb = $('#ddLb', m); if (lb) lb.onclick = () => { close(); window.LBK = 'dd'; lbModal(); };
+  $('#ddGo', m).onclick = () => dragPick('Défi du jour : ' + D.txt, D.f, my => { close(); dayRace(D, my); });
+}
+async function dayRace(D, my) {
+  const A = rcard(my);
+  const res = await dragRun({ me: A, op: null, ev: DRAGEV[D.L], idx: 0, sc: [0, 0], mode: 'solo', ghost: D.goal, lab: 'Défi du jour · ' + D.txt });
+  const ms = Math.round(res.tMe * 1000), old = st.dday && st.dday.d === D.d ? st.dday : null, rew = [];
+  const best = !old || ms < old.t, hit = res.tMe <= D.goal, first = hit && !(old && old.ok);
+  st.dday = { d: D.d, t: best ? ms : old.t, n: best ? my : old.n, ok: (old && old.ok) || hit };
+  if (first) { st.points += 50; addXp(30); rew.push('+50 points', '+30 XP'); }
+  save(); hdr(); sfx(hit ? 'win' : 'lose');
+  const el = res.el; el.querySelector('#dgB').style.visibility = 'hidden';
+  el.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${hit ? 'good' : 'bad'}"><b>${fmtT(res.tMe)}</b><span>${hit ? 'Objectif battu !' : 'Objectif : ' + fmtT(D.goal)}${best && old ? ' · nouveau meilleur temps du jour' : ''}</span>
+    ${rew.length ? `<div class="rews">${rew.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+    <div class="acts" style="justify-content:center"><button class="btn red" id="ddR">Réessayer</button>${MPON() ? '<button class="btn ghost" id="ddL">Classement</button>' : ''}<button class="btn ghost" id="ddQ">Fermer</button></div></div>`);
+  const out = () => el.remove();
+  el.querySelector('#ddR').onclick = () => { out(); dayRace(D, my); }; el.querySelector('#ddQ').onclick = out;
+  const l = el.querySelector('#ddL'); if (l) l.onclick = () => { out(); window.LBK = 'dd'; lbModal(); };
+  statPush(true);
+}
+/* défis d'adresse et records */
+function dskModal() {
+  const K = st.dsk || {}, R = st.drec || {};
+  const recs = Object.keys(R).map(nk).filter(n => cardOf(n)).sort((a, b) => (R[a].d400 || 1e9) - (R[b].d400 || 1e9)).slice(0, 12);
+  const m = document.createElement('div'); m.className = 'modal dsk';
+  m.innerHTML = `<div class="box"><h2>🎯 Défis d'adresse</h2><div class="dskl">${DSK.map(x => `<div class="${K[x.id] ? 'ok' : ''}"><span>${x.ic}</span><div><b>${x.nm}</b><small>${x.d}</small></div><em>${K[x.id] ? '✔' : '+' + x.p}</em></div>`).join('')}</div>
+    <h2 style="margin-top:16px">🏁 Records par moto</h2>${recs.length ? `<div class="dskr">${recs.map(n => `<div><img src="${img(n)}" alt=""><b>${esc(cardOf(n).name)}</b><small>${R[n].d400 ? '400 m : ' + fmtT(R[n].d400 / 1000) : ''}${R[n].d400 && R[n].d1000 ? '<br>' : ''}${R[n].d1000 ? '1000 m : ' + fmtT(R[n].d1000 / 1000) : ''}</small></div>`).join('')}</div>` : '<p class="note">Fais ta première course de Drag pour enregistrer un record.</p>'}
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dkX">Fermer</button></div></div>`;
+  document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'dkX') m.remove(); });
 }
 
 /* ===== NOUVEAUTÉS (aide de jeu, décors, Draft…) ===== */
@@ -3288,7 +3467,7 @@ P.combatHook = () => {
     <button class="eb hot" id="pDrag"><span class="pic">🏁</span><b>Drag</b><span>400 m ou 1000 m · départ et vitesses à la main</span></button>
     <button class="eb" id="pHist"><span class="pic">🕘</span><b>Historique</b><span>${(st.hist || []).length} course${(st.hist || []).length > 1 ? 's' : ''} enregistrée${(st.hist || []).length > 1 ? 's' : ''}</span></button>`;
   anchor.insertAdjacentElement('afterend', d);
-  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal; $('#pDrag').onclick = dragModal;
+  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal; $('#pDrag').onclick = dragHub;
 };
 P.routeHook = () => {
   $('#main').querySelectorAll('.rcl').forEach(a => { const b0 = a.querySelector('[data-r]'); if (!b0) return; const cl = +b0.dataset.r, R = st.route || {};
@@ -3324,6 +3503,7 @@ function ficheModal(n) {
       <div class="fstage" id="fst"><i class="fsh"></i><img id="fvi" src="${V ? V.r : sideImg(n)}" alt="${esc(c.moto)}">${V ? '<span class="frot">⟳ rotation auto · glisse pour tourner</span>' : ''}</div>
       ${V ? `<div class="fth">${VO.map((k, i) => `<button data-v="${k}" class="${i ? '' : 'on'}"><img src="${V[k]}" alt="">${VN[k]}</button>`).join('')}</div>` : ''}
       <p>${esc(F.m)}</p>
+      ${(() => { const r = (st.drec || {})[n]; return r ? `<div class="frec">🏁 Records Drag ${r.d400 ? `<span>400 m <b>${fmtT(r.d400 / 1000)}</b></span>` : ''}${r.d1000 ? `<span>1000 m <b>${fmtT(r.d1000 / 1000)}</b></span>` : ''}</div>` : ''; })()}
       <button class="fsnd" id="fsnd">🔊 <span>Écouter le moteur</span><i></i><em>▶</em></button></section>
     <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}</section>
     <div class="ffoot">${isU ? '' : '<button class="btn ghost" id="fsto">📖 Histoire</button>'}<button class="btn ghost" id="fsha">📤 Partager</button></div></div>`;
