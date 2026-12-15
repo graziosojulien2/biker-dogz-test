@@ -1211,6 +1211,7 @@ function cardModal(n, tab) {
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
+      ${window.FICHES && FICHES[n] ? '<button class="btn fbtn" id="fiche">📜 Fiche Pilote &amp; moto</button>' : ''}
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
       ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
@@ -1229,6 +1230,7 @@ function cardModal(n, tab) {
   if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
   const close = () => { m.remove(); if (!document.querySelector('.modal.side')) document.body.classList.remove('sideon'); if (view === 'collection') viewCollection(); };
   m.addEventListener('click', e => { if (e.target === m) close(); });
+  { const fb = $('#fiche', m); if (fb) fb.onclick = () => ficheModal(n); }
   $('#cls', m).onclick = close; $('#zm', m).onclick = () => $('#zm', m).classList.toggle('back');
   if (o && isP) { bindUpgrade(m, n); m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); m.querySelectorAll('.tabp').forEach(p => p.hidden = p.dataset.p !== b.dataset.tab); $('#dust', m) && ($('#dust', m).hidden = b.dataset.tab === 'evo'); }); if (tab === 'evo' && $('#dust', m)) $('#dust', m).hidden = true; }
   const bu = $('#buy', m); if (bu) bu.onclick = () => { st.points -= price; st.coll[n] = 1; save(); m.remove(); revealCards([n], 'Nouvelle carte', () => route(view)); };
@@ -2908,67 +2910,68 @@ async function shareRace(w, wins) {
    ========================================================= */
 const CH = ['Les origines', 'Le territoire', 'Les rivaux', 'L\'épreuve', 'Le bras droit', 'La légende'];
 const STORY = {
-  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Pas de chef, pas de loi : juste des Indian qui démarrent au premier coup de kick.',
+  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Indian qui démarrent au premier coup de kick.',
     'Leur territoire, ce sont les lignes droites brûlées par le soleil. Tequila, Rusty et Wild y font leurs premiers runs, phares éteints, pour apprendre à sentir la route.',
     'Outlaw et Bandit ont longtemps roulé seuls. C\'est Rocket qui les a convaincus qu\'une meute file plus vite qu\'un loup solitaire.',
     'Pour porter les couleurs du clan, il faut tenir tête à Thunder sur trois virages sans lâcher la poignée. Beaucoup ont essayé. Peu ont réussi.',
     'Indiana et Vixen veillent sur la meute. Lui connaît chaque piste du désert, elle repère un piège à des kilomètres.',
-    'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne.'],
+    'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne, et Phoenix ne s\'incline que devant le King.'],
   2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Harley-Davidson avancent en formation serrée, chrome contre chrome.',
     'Ils tiennent les grandes avenues et les ponts d\'acier. Brutus, Diesel et Goliath gardent l\'entrée de la ville comme des sentinelles.',
     'Valkyrie et Havoc ont fait du clan une machine de guerre sur bitume. Ici, chaque pilote connaît sa place dans la colonne.',
     'Le baptême se fait sur la grande ligne droite : tenir l\'aspiration de Kaiser jusqu\'au bout, sans jamais le doubler. Le respect avant la vitesse.',
-    'Reine décide, Juggernaut exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
-    'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande.'],
+    'Reine et Juggernaut sont les bras droits d\'Imperator : elle décide de la manœuvre, il l\'exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
+    'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande. Seul le King peut lui donner un ordre.'],
   3: ['Les American Staff ont grandi dans les orages. Leurs Buell rugissent quand le tonnerre éclate, comme pour lui répondre.',
     'Leur terrain, ce sont les routes de crête balayées par le vent. Flint, Jett et Mako y apprennent à rouler quand le ciel se déchire.',
     'Juno et Raptor ont fondé la tradition : on ne fuit pas la tempête, on court devant elle.',
-    'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et elle ne pardonne rien.',
+    'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et il ne pardonne rien.',
     'Tempest et Stratos sont les deux faces de l\'orage : l\'un frappe comme la foudre, l\'autre plane au-dessus de la mêlée.',
-    'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal.'],
+    'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal. Lui-même n\'attend que celui du King.'],
   4: ['Les Dobermann roulent en Ducati et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
     'Ils règnent sur les cols en lacets, là où chaque virage se négocie au millimètre. Vesper, Nero et Dante y ont gravé leurs premières traces.',
     'Tempra et Belladonna ont imposé leur règle : on ne gagne pas en criant, on gagne en sortant du virage avant les autres.',
     'L\'épreuve d\'entrée est un seul virage, la nuit, devant Isolde. Elle juge la trajectoire, pas le chrono.',
     'Seraph et Vortex sont les ombres du parrain. On ne les voit jamais arriver, on les voit seulement repartir.',
-    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati.'],
+    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati. Le parrain n\'a qu\'un seul maître : le King.'],
   5: ['Les Bouledogues anglais roulent en Royal Enfield, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
     'Leur domaine, ce sont les routes de campagne humides et les pavés des vieux bourgs. Puck, Wilbur et Hamish y paradent le dimanche.',
     'Tilda et Rupert ont fondé le club dans l\'arrière-salle d\'un pub. Le règlement tient sur une seule ligne : on salue toujours son adversaire.',
     'Pour obtenir l\'écusson, il faut boucler le tour du comté sous la pluie, sans une tache sur la veste. Prudence vérifie.',
     'Wallace et Sterling sont les piliers du club : l\'un pour la stratégie, l\'autre pour le panache.',
-    'Kingsley a fait la course du siècle sans jamais froisser son nœud papillon. Depuis, c\'est lui qu\'on appelle le Roi de la lande.'],
+    'Kingsley a fait la course du siècle sans jamais froisser sa tunique de garde royal. Depuis, c\'est lui qu\'on appelle le Roi de la lande, mais il répond toujours qu\'il n\'y a qu\'un seul roi : le King.'],
   6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Kawasaki filent comme des lames.',
     'Ils gardent les routes de montagne entre les temples. Tankard, Bixby et Jagger y montent la garde au lever du soleil.',
     'Kaida et Ayame ont transmis le code du clan : rester calme quand tout va trop vite.',
     'L\'épreuve se court à l\'aube, entre les cerisiers. Dreadnought attend au dernier lacet : personne ne passe sans son accord.',
     'Sovereign et Caldera, le souverain et le volcan. L\'un réfléchit, l\'autre explose, et ensemble ils ne perdent presque jamais.',
-    'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière.'],
+    'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière. Shogun ne s\'incline que devant la Queen.'],
   7: ['Les Bergers allemands roulent en BMW avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
     'Leur territoire, ce sont les autoroutes sans limite et les forêts noires. Falk, Ansel et Rurik y patrouillent à vitesse constante.',
     'Greta et Volker ont écrit le premier carnet de route du clan. On y apprend tout, du pneu à la trajectoire.',
     'L\'examen d\'entrée se passe devant Sigrid, chronomètre en main : trois tours identiques au dixième près.',
     'Wotan et Reinhardt dirigent l\'escadron. Le premier trace la route, le second s\'assure que personne ne reste en arrière.',
-    'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ.'],
+    'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ, et qu\'il ne prend ses ordres que de la Queen.'],
   8: ['Les Huskys viennent du Grand Nord. Leurs Yamaha démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
     'Ils tracent leurs pistes sur la glace et la neige. Kiska, Tundra et Aput y apprennent à glisser sans jamais tomber.',
     'Iska et Aurore ont uni les meutes dispersées. Depuis, le clan court ensemble, comme un traîneau.',
     'Pour rejoindre le clan, il faut traverser le lac gelé de nuit, guidé seulement par les étoiles. Boreal attend sur l\'autre rive.',
     'Sval et Yukon sont les éclaireurs. Ils sentent la tempête arriver bien avant qu\'elle ne frappe.',
-    'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais.'],
+    'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais. Au-dessus de lui, il n\'y a que la Queen.'],
   9: ['Les Rottweilers roulent en Triumph au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
     'Ils tiennent les quais du port et les rues qui vibrent la nuit. Zion, Solaro et Pimento y lancent les premières courses.',
     'Selector et Amara ont fait du clan une famille. Ici, on court pour la musique autant que pour la victoire.',
     'L\'épreuve se fait au son : finir la course avant la fin du morceau de Bassline. Pas une seconde de plus.',
     'Majesty et Zuri, la force tranquille et l\'étincelle. Leur duo fait danser tout le port.',
-    'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter.'],
+    'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter. Il ne baisse le volume que pour la Queen.'],
   10: ['Les Shar-Peï roulent en CFMOTO, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
     'Leur terrain, ce sont les toits, les marchés de nuit et les tunnels éclairés. Lian, Bao et Xun connaissent chaque raccourci.',
     'Nuo et Shen ont mis de l\'ordre dans les bandes rivales. Le clan a une seule règle : rester ensemble.',
     'Pour être accepté, il faut traverser le marché de nuit en pleine heure d\'affluence sans toucher un seul étal. Su observe depuis les toits.',
     'Mo et Wei sont les deux mains du clan : l\'une protège, l\'autre frappe.',
-    'Jun parle peu et roule vite. Dans toute la ville, on dit qu\'il est la seule légende à n\'avoir jamais été rattrapée.'],
+    'Jun parle peu et roule vite. Dans toute la ville, on dit qu\'il est la seule légende à n\'avoir jamais été rattrapée. Il a pourtant prêté serment à une seule personne : la Queen.'],
 };
+P.story = cl => storyModal(cl); P.shareCard = n => shareCard(n);
 function storyModal(cl) {
   const R = st.route || {}; const S = STORY[cl] || [];
   mk(box(`📖 L'histoire des ${esc(CLANS[cl].nm)}`, `Clan ${pad(cl)} · chaque étape gagnée de la Route débloque un chapitre`, `<div class="story" style="--cc:${CLANS[cl].c}"><img class="sme" src="img/m${cl}.webp" alt="">
@@ -3207,6 +3210,61 @@ P.endHook = (e, w, wins) => {
   if (MCTX && MCTX.kind === 'draft') { const r = e.querySelector('#eR'); if (r) { r.textContent = 'Nouveau Draft'; r.onclick = () => { const ar = $('#arena'); if (ar) ar.remove(); MT = null; route('combat'); draftGo(); }; } }
 };
 })();
+
+/* =========================================================
+   FICHE PILOTE & MOTO
+   ========================================================= */
+function ficheModal(n) {
+  const c = cardOf(n), F = (window.FICHES || {})[n]; if (!c || !F) return;
+  const isU = n === 0 || n === QUEEN, cl = c.cl;
+  const sup = isU ? '' : cl <= 5 ? 'Chef suprême : The King (N°000) · clans 001 à 005' : 'Chef suprême : The Queen (N°000-II) · clans 006 à 010';
+  const med = n === QUEEN ? 'img/mq.webp' : `img/m${cl}.webp`;
+  const V = views4(n), VO = ['r', 'f', 'l', 'b'], VN = { r: 'Profil D', f: 'Face', l: 'Profil G', b: 'Arrière' };
+  const num = n === 0 ? 'N°000' : n === QUEEN ? 'N°000-II' : 'N°' + pad(n);
+  const clanTxt = isU ? 'Ultime 1/1' : `Clan ${pad(cl)} · ${esc(CLANS[cl].nm)}`;
+  const m = document.createElement('div'); m.className = 'modal fiche'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fiche Pilote et moto');
+  m.innerHTML = `<div class="box"><div class="fhd"><b>📜 Fiche Pilote &amp; moto</b><button class="fx" aria-label="Fermer">✕</button></div>
+    <img class="fcard" src="${img(n, 1)}" alt="${esc(c.name)}">
+    <h2 class="fnm">${esc(c.name)}</h2>
+    <div class="ftags"><span class="r" style="background:${RCOL[c.rar] || 'var(--gold)'}">★ ${esc(c.rar)}</span><span>${num}</span>${isU ? '<span>Pièce unique 1/1</span>' : `<span>${clanTxt}</span>`}</div>
+    <div class="frole"><img src="${med}" alt=""><div><b>${/Chef|Cheffe/.test(F.r) ? '👑 ' : ''}${esc(F.r)}</b>${sup ? `<small>${sup}</small>` : ''}</div></div>
+    <section class="fsec"><h3>🐾 Le pilote</h3><p>${esc(F.p)}</p></section>
+    <section class="fsec"><h3>🏍️ La moto</h3><div class="fmn">${esc(c.moto)} · ${esc(c.col)}</div>
+      <div class="fstage" id="fst"><i class="fsh"></i><img id="fvi" src="${V ? V.r : sideImg(n)}" alt="${esc(c.moto)}">${V ? '<span class="frot">⟳ rotation auto · glisse pour tourner</span>' : ''}</div>
+      ${V ? `<div class="fth">${VO.map((k, i) => `<button data-v="${k}" class="${i ? '' : 'on'}"><img src="${V[k]}" alt="">${VN[k]}</button>`).join('')}</div>` : ''}
+      <p>${esc(F.m)}</p>
+      <button class="fsnd" id="fsnd">🔊 <span>Écouter le moteur</span><i></i><em>▶</em></button></section>
+    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}</section>
+    <div class="ffoot">${isU ? '' : '<button class="btn ghost" id="fsto">📖 Histoire</button>'}<button class="btn ghost" id="fsha">📤 Partager</button></div></div>`;
+  document.body.appendChild(m);
+  let tm = 0, vi = 0, snd = null, sndT = 0;
+  const setV = i => { if (!V) return; vi = (i + 4) % 4; $('#fvi', m).src = V[VO[vi]]; m.querySelectorAll('[data-v]').forEach((b, j) => b.classList.toggle('on', j === vi)); };
+  const auto = () => { clearInterval(tm); if (V) tm = setInterval(() => setV(vi + 1), 1700); };
+  auto();
+  m.querySelectorAll('[data-v]').forEach((b, j) => b.onclick = () => { setV(j); auto(); });
+  if (V) { const st0 = $('#fst', m); let x0 = null, acc = 0;
+    st0.addEventListener('pointerdown', e => { x0 = e.clientX; acc = 0; clearInterval(tm); st0.setPointerCapture(e.pointerId); });
+    st0.addEventListener('pointermove', e => { if (x0 === null) return; acc += e.clientX - x0; x0 = e.clientX; if (Math.abs(acc) > 40) { setV(vi + (acc < 0 ? 1 : -1)); acc = 0; } });
+    const up = () => { if (x0 === null) return; x0 = null; auto(); }; st0.addEventListener('pointerup', up); st0.addEventListener('pointercancel', up); }
+  const stopSnd = () => { clearTimeout(sndT); if (snd) { const v = snd; snd = null; try { v.out.gain.setTargetAtTime(0, AC.currentTime, 0.12); setTimeout(() => { v.nodes.forEach(x => { try { x.stop(); } catch (e) {} }); v.out.disconnect(); }, 700); } catch (e) {} } const b = $('#fsnd', m); if (b) b.classList.remove('on'); };
+  $('#fsnd', m).onclick = () => {
+    if (snd) { stopSnd(); return; }
+    if (!sndOn()) { toast('Active le son en haut à droite pour écouter le moteur'); return; }
+    if (!ac()) return;
+    try { if (!NB) { NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = NB.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; }
+      snd = engVoice(n, 1); const v = snd; $('#fsnd', m).classList.add('on');
+      const seq = [[0, 0.06, 0.35], [900, 0.55, 1], [1500, 0.12, 0.3], [2200, 0.85, 1], [3000, 1, 1], [3500, 0.1, 0.25], [4300, 0.06, 0.3]];
+      seq.forEach(([t, x, g]) => setTimeout(() => { if (snd === v) engSet(v, x, g); }, t));
+      sndT = setTimeout(stopSnd, 5000);
+    } catch (e) { snd = null; }
+  };
+  const close = () => { clearInterval(tm); stopSnd(); m.remove(); };
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  $('.fx', m).onclick = close;
+  const so = $('#fsto', m); if (so) so.onclick = () => { close(); if (window.PLUS && PLUS.story) PLUS.story(cl); };
+  $('#fsha', m).onclick = () => { if (window.PLUS && PLUS.shareCard) PLUS.shareCard(n); };
+  document.addEventListener('keydown', function k(e) { if (e.key === 'Escape' && document.body.contains(m)) { close(); document.removeEventListener('keydown', k); } });
+}
 
 boot();
 }

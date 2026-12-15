@@ -123,6 +123,33 @@ background:linear-gradient(#ffdf7a,#f2b632 45%,#b77a12);color:#1a1006;box-shadow
 .dgres{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#0b0806ee;animation:viewIn .3s}.dgres b{font-family:Georgia,serif;font-size:32px}.dgres.good b{color:#7dff9a}.dgres.bad b{color:#ff8f8f}.dgres span{color:#d8cbb4}
 @media(min-width:760px){.dgcv{max-height:60vh}}
 .drag.redl .dghud{box-shadow:inset 0 0 40px #ff1a1a88;border-top-color:#ff3b3b}.drag.redl #dgG{border-color:#ff3b3b;color:#ff8f8f}
+
+/* fiche pilote & moto */
+.modal.fiche .box{max-width:460px;padding:0 0 16px;overflow-y:auto;max-height:92vh}
+.fhd{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(#1d1813,#1d1813e8 70%,#1d181300)}
+.fhd b{font-family:Georgia,serif;color:var(--gold2);font-size:15px}.fx{width:34px;height:34px;border-radius:50%;border:0;background:#ffffff14;color:#fff;font-size:17px;cursor:pointer}
+.fcard{display:block;width:min(72%,300px);margin:2px auto 0;border-radius:14px;box-shadow:0 12px 40px #000c,0 0 30px #f2b63240}
+.fnm{text-align:center;font-family:Georgia,serif;font-size:30px;margin:14px 0 0;letter-spacing:.04em;text-transform:uppercase}
+.ftags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 12px 0}.ftags span{font-size:12px;padding:4px 10px;border-radius:20px;background:#ffffff12;border:1px solid var(--line)}
+.ftags .r{color:#1a1206;font-weight:800;border:0}
+.frole{margin:14px 14px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#f2b63226,transparent);border:1px solid #f2b63266;display:flex;gap:10px;align-items:center}
+.frole img{width:38px;height:38px;border-radius:50%}.frole b{color:var(--gold2);display:block;font-size:14px}.frole small{color:var(--mute);font-size:12px}
+.fsec{margin:14px;padding:14px;border-radius:14px;background:#15110e;border:1px solid var(--line)}
+.fsec h3{font-family:Georgia,serif;color:var(--gold2);font-size:17px;margin:0 0 8px}.fsec p{margin:0;line-height:1.5;font-size:14.5px;color:#e8dcc4}
+.fmn{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.fstage{position:relative;height:220px;border-radius:12px;background:radial-gradient(ellipse at 50% 85%,#3a2f22,#0b0908 70%);overflow:hidden;margin-bottom:10px;touch-action:pan-y;user-select:none}
+.fstage img{position:absolute;left:50%;bottom:14px;max-width:92%;height:190px;object-fit:contain;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
+.fsh{position:absolute;left:50%;bottom:10px;width:190px;height:16px;margin-left:-95px;border-radius:50%;background:#000a;filter:blur(4px)}
+.frot{position:absolute;top:8px;right:10px;font-size:11.5px;color:var(--gold2);background:#0009;padding:3px 9px;border-radius:12px}
+.fth{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:-2px 0 12px}.fth button{background:#0b0908;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:11px;color:var(--mute);cursor:pointer}
+.fth button.on{border-color:var(--gold2);color:var(--gold2)}.fth img{height:48px;display:block;margin:0 auto 2px}
+.fsnd{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:0;background:linear-gradient(90deg,#c8102e,#7a0a1c);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.fsnd i{flex:1;height:22px;background:repeating-linear-gradient(90deg,#fff8 0 3px,transparent 3px 7px);-webkit-mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000);mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000);opacity:.6}
+.fsnd em{font-style:normal}.fsnd.on i{animation:fwav .35s linear infinite;opacity:1}.fsnd.on em::before{content:"■";}.fsnd.on em{font-size:0}.fsnd.on em::before{font-size:15px}
+@keyframes fwav{to{background-position:7px 0}}
+.fab{font-size:13px;color:#e8dcc4;line-height:1.45}.fab b{color:var(--gold2)}
+.ffoot{display:flex;gap:8px;margin:0 14px}.ffoot .btn{flex:1;font-size:14px;padding:11px 8px;white-space:nowrap}
+.btn.fbtn{width:100%;margin:2px 0 10px;background:linear-gradient(90deg,#f2b632,#ffdf7a);color:#1a1206}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .maj{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--gold);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 12px 40px #000c;font-weight:700;width:max-content;max-width:calc(100% - 24px)}
 .maj .btn{min-height:40px;font-size:15px;padding:6px 14px}
@@ -1254,6 +1281,7 @@ box-shadow:inset 0 40px 60px #0d0805}
 <script src="scenes.js"></script>
 <script src="race3d.js"></script>
 <script src="garage3d.js"></script>
+<script src="fiches.js"></script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
