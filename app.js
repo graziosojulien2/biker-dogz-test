@@ -873,11 +873,64 @@ function gxSwapModal(sub) {
   m.addEventListener('click', e => { if (e.target === m) close(); }); $('#gsX', m).onclick = close;
   m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const v = b.dataset.sw; close(); gxSwap(sub, v === '' ? null : nk(v), on3.length); toast(`${c.name} monte sur le plateau`); });
 }
+/* camion plateau : apporte le remplaçant, repart avec le pilote qui quitte le plateau */
+const GXTRUCK = `<svg viewBox="0 0 400 160" class="gxtk-svg" aria-hidden="true"><defs>
+  <linearGradient id="tkc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0283a"/><stop offset="1" stop-color="#7a0a16"/></linearGradient>
+  <linearGradient id="tkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9097"/><stop offset=".25" stop-color="#4a4f56"/><stop offset="1" stop-color="#24272b"/></linearGradient>
+  <pattern id="tkp" width="10" height="6" patternUnits="userSpaceOnUse"><path d="M1 3l3-2M6 5l3-2" stroke="#9aa0a8" stroke-width="1.2"/></pattern>
+  <linearGradient id="tkg" x1="0" x2="1"><stop offset="0" stop-color="#a86a0c"/><stop offset=".5" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs>
+  <ellipse cx="200" cy="152" rx="196" ry="8" fill="#000" opacity=".55"/>
+  <rect x="112" y="92" width="282" height="14" rx="2" fill="url(#tkb)"/><rect x="112" y="92" width="282" height="5" fill="url(#tkp)"/>
+  <rect x="112" y="106" width="282" height="18" fill="#1b1d21"/><rect x="118" y="110" width="270" height="4" fill="url(#tkg)"/>
+  <text x="178" y="121.5" fill="#f6dc8c" font-family="Georgia,serif" font-size="8" font-weight="700" text-anchor="middle" letter-spacing="1.5">BIKER DOGZ TRANSPORT</text>
+  <path d="M14 124V82q0-14 12-22l26-22q8-6 20-6h30q10 0 10 10v82z" fill="url(#tkc)"/>
+  <path d="M36 74l22-20q6-5 14-5h22q4 0 4 4v21z" fill="#a9d6ff" opacity=".8"/><path d="M40 74l20-18h10l-18 18z" fill="#fff" opacity=".45"/>
+  <rect x="14" y="98" width="98" height="5" fill="url(#tkg)"/><rect x="6" y="104" width="20" height="10" rx="3" fill="#ffd86a"/><rect x="2" y="114" width="30" height="10" rx="3" fill="#2a2a2a"/>
+  <rect x="104" y="40" width="6" height="84" fill="#2a1d0c"/>
+  ${[66, 262, 338].map(x => `<circle cx="${x}" cy="132" r="20" fill="#0d0d0d"/><circle cx="${x}" cy="132" r="11" fill="#3a3a3a" stroke="url(#tkg)" stroke-width="3"/><circle cx="${x}" cy="132" r="3" fill="#ffd86a"/>`).join('')}
+  <path class="gxtk-ramp" d="M390 96l0 0" stroke="#6a7078" stroke-width="6"/></svg>`;
+async function gxTruck(sub, out, slot, done) {
+  const gx = $('#gx'), w = gx && $('#gxw', gx), sc = gx && $('#gxs', gx);
+  if (!w || RM) { done(); return; }
+  const P = GXPL[slot][0] * 100, TW = 56, TL = P - 0.62 * TW, TH = TW * 160 / 400 * 1.5, BED = 99 - TH + TH * 92 / 160, SPOT = [0.40, 0.84];
+  const face = n => { const V = views4(n); return V ? { src: V.l, flip: false } : { src: sideImg(n), flip: true }; };
+  sc.scrollTo({ left: Math.max(0, w.offsetWidth * GXPL[slot][0] - sc.clientWidth / 2), behavior: 'smooth' });
+  gx.classList.add('truckon'); clearInterval(GX.tm);
+  const rideImg = (n, x, cls) => { const f = face(n); return `<img class="gxtk-r ${cls}" src="${f.src}" alt="" style="left:${x}%;${f.flip ? 'transform:translateX(-50%) scaleX(-1)' : ''}">`; };
+  const tk = document.createElement('div'); tk.className = 'gxtk'; tk.style.cssText = `left:${TL}cqw;width:${TW}cqw;top:${99 - TH}cqh;height:${TH}cqh`;
+  tk.innerHTML = rideImg(sub, SPOT[1] * 100, 'in') + GXTRUCK; w.appendChild(tk);
+  const skip = document.createElement('button'); skip.className = 'gxtk-skip'; skip.textContent = 'Passer ⏩'; gx.appendChild(skip);
+  const plateR = w.querySelector(`[data-pl="${slot}"] .gxr`);
+  const fly = (n, from, to, ms) => { const f = face(n), im = document.createElement('img'); im.className = 'gxtk-fly'; im.src = f.src; if (f.flip) im.style.transform = 'translateX(-50%) scaleX(-1)'; w.appendChild(im);
+    const kf = (p, lift) => ({ left: `${p[0]}cqw`, top: `${p[1] - p[2] - (lift || 0)}cqh`, height: `${p[2]}cqh` });
+    const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    return im.animate([kf(from), kf(mid, 7), kf(to)], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => im); };
+  const asp = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight || 1); i.onerror = () => ok(1); i.src = src; });
+  const plateH = a => Math.min(37, GXPL[slot][1] * 100 * 0.96 * 1.5 / a);
+  const [aIn, aOut] = await Promise.all([asp(face(sub).src), out !== null && out !== undefined ? asp(face(out).src) : 1]);
+  const plateP = a => [P, 77.5, plateH(a)], spotP = k => [TL + SPOT[k] * TW, BED, 23];
+  let ended = false; const anims = [];
+  const finish = () => { if (ended) return; ended = true; anims.forEach(a => { try { a.cancel(); } catch (e) {} }); gx.classList.remove('truckon'); done(); };
+  skip.onclick = e => { e.stopPropagation(); finish(); };
+  (async () => {
+    sfx('swish');
+    const a1 = tk.animate([{ transform: 'translateX(115cqw)' }, { transform: 'translateX(-1.5cqw)', offset: 0.85 }, { transform: 'translateX(0)' }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }); anims.push(a1); await a1.finished.catch(() => {}); if (ended) return;
+    tk.classList.add('tkstop'); await sleep(250); if (ended) return;
+    if (out !== null && out !== undefined && plateR) { plateR.style.visibility = 'hidden'; sfx('rev'); const im = await fly(out, plateP(aOut), spotP(0), 1000); if (ended) return; im.remove(); tk.insertAdjacentHTML('afterbegin', rideImg(out, SPOT[0] * 100, 'out')); }
+    const inR = tk.querySelector('.gxtk-r.in'); if (inR) inR.remove(); sfx('rev');
+    const im2 = await fly(sub, spotP(1), plateP(aIn), 1000); if (ended) return; im2.classList.add('land');
+    await sleep(250); if (ended) return; tk.classList.remove('tkstop'); sfx('swish');
+    const a2 = tk.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-140cqw)' }], { duration: 1500, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }); anims.push(a2); await a2.finished.catch(() => {});
+    finish();
+  })();
+}
 function gxSwap(sub, onPlate, slot) {
   const t = gxTeam(), a = t.indexOf(sub); let b = onPlate === null ? slot : t.indexOf(onPlate);
   if (a < 0 || b < 0) return; if (b >= t.length) b = t.length - 1;
-  [t[a], t[b]] = [t[b], t[a]]; st.garOrder = t; save(); GX.sel = null; sfx('flip');
-  const lv = lvlOf(st.xp), gx = $('#gx'); if (!gx) return; const tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lv); const sl = $('#gxs', gx).scrollLeft; gx.replaceWith(tmp.firstElementChild); $('#gxs').scrollLeft = sl; gxInit(); setTimeout(() => { const s = $('#gxs'); if (s) s.scrollLeft = sl; }, 320);
+  const plateSlot = Math.min(2, b), out = t[b] !== sub && b < 3 ? (onPlate === null ? null : onPlate) : null;
+  [t[a], t[b]] = [t[b], t[a]]; st.garOrder = t; save(); GX.sel = null;
+  const redraw = () => { const lv = lvlOf(st.xp), gx = $('#gx'); if (!gx) return; const sl = $('#gxs', gx).scrollLeft, tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lv); gx.replaceWith(tmp.firstElementChild); $('#gxs').scrollLeft = sl; gxInit(); setTimeout(() => { const s = $('#gxs'); if (s) s.scrollLeft = sl; }, 320); };
+  gxTruck(sub, out, plateSlot, redraw);
 }
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
