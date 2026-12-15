@@ -851,14 +851,25 @@ function gxInit() {
   gx.querySelectorAll('[data-pl]').forEach(p => p.addEventListener('click', () => { if (GX.sel === null) return; const r = p.querySelector('.gxr'); if (!r) { gxSwap(GX.sel, null, +p.dataset.pl); } }));
   gx.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { const v = b.dataset.po; if (v === '') { if (window.PLUS && PLUS.posterPick) PLUS.posterPick(); return; } sfx('tap'); cardModal(nk(v)); });
   gx.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => { const h = b.dataset.hon; if (owned(h)) { sfx('tap'); cardModal(h); } else toast('Carte Hommage à découvrir : 1 chance sur 5 000 par booster'); });
-  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { const n = nk(b.dataset.sub);
-    if (GX.sel === n) { GX.sel = null; gx.classList.remove('swap'); b.classList.remove('on'); return; }
-    gx.querySelectorAll('[data-sub]').forEach(x => x.classList.toggle('on', x === b)); GX.sel = n; gx.classList.add('swap'); sfx('flip'); toast(`Touche un pilote sur un plateau pour l'échanger avec ${cardOf(n).name}`); });
+  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sfx('tap'); gxSwapModal(nk(b.dataset.sub)); });
   // nouvelles cartes Hommage : animation d'arrivée, une seule fois
   const nw = [...gx.querySelectorAll('.gxhf.new')];
   if (nw.length) { st.honSeen = (st.honSeen || []).concat(nw.map(b => b.dataset.hon)); save();
     setTimeout(() => { const hb = gx.querySelector('.gxhon'); if (hb) sc.scrollTo({ left: Math.max(0, hb.offsetLeft - 20), behavior: 'smooth' }); }, 600);
     setTimeout(() => { toast('🏅 Nouvelle carte au mur d\'honneur !'); sfx('rare'); }, 900); }
+}
+function gxSwapModal(sub) {
+  const t = gxTeam(), on3 = t.slice(0, 3), c = cardOf(sub);
+  const card = (n, big) => { const k = cardOf(n); return `<div class="gsc ${big ? 'big' : ''}"><img src="${img(n, 1)}" alt="${esc(k.name)}"><b>${esc(k.name)}</b><small style="color:${RCOL[k.rar]}">${esc(k.rar)}</small></div>`; };
+  const m = document.createElement('div'); m.className = 'modal gswap'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<div class="box"><h2>⇄ Échanger un pilote</h2><p class="note">Ce remplaçant monte sur un plateau. Choisis le pilote qu'il remplace.</p>
+    <div class="gsin">${card(sub, 1)}<span class="gsar">⇅</span></div>
+    <div class="gsout">${on3.map((n, i) => `<button data-sw="${n}" aria-label="Remplacer ${esc(cardOf(n).name)}">${card(n)}<em>Plateau ${i + 1}</em></button>`).join('')}${on3.length < 3 ? `<button data-sw="" class="free"><div class="gsc"><span>+</span><b>Place libre</b></div></button>` : ''}</div>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="gsX">Annuler</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.addEventListener('click', e => { if (e.target === m) close(); }); $('#gsX', m).onclick = close;
+  m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const v = b.dataset.sw; close(); gxSwap(sub, v === '' ? null : nk(v), on3.length); toast(`${c.name} monte sur le plateau`); });
 }
 function gxSwap(sub, onPlate, slot) {
   const t = gxTeam(), a = t.indexOf(sub); let b = onPlate === null ? slot : t.indexOf(onPlate);
