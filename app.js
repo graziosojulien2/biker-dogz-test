@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const byId = {}; for (const c of CARDS) byId[c.n] = c;
-const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Indian Scout Bobber · CFMOTO 675SR-R', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
+const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Julian Coyote Bobber · JG Moto Fenghuang 675', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
 const HOMX = {
   HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Mini Cooper 2010', col: 'Rouge', sign: 'Chihuahua' },
   HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad MiniMX CRZ 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
@@ -18,7 +18,7 @@ const TOTAL = 203 + HIDS.length;
 const homNums = id => id === 'H' ? st.hom : ((st.homx = st.homx || {})[id] = (st.homx[id] || []));
 const nk = k => isHom(k) ? k : +k;
 let lastHom = {};
-const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } , 6: { nm: 'Chow-Chow', moto: 'Kawasaki', c: 'var(--c6)' }, 7: { nm: 'Berger allemand', moto: 'BMW', c: 'var(--c7)' }, 8: { nm: 'Husky', moto: 'Yamaha', c: 'var(--c8)' }, 9: { nm: 'Rottweiler', moto: 'Triumph', c: 'var(--c9)' }, 10: { nm: 'Shar-Peï', moto: 'CFMOTO', c: 'var(--c10)' } };
+const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Julian Motor Co.', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Mercer & Kessler', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Calder', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Castellani Moto', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Ashby & Crane', c: 'var(--c5)' } , 6: { nm: 'Chow-Chow', moto: 'Tsurugi Motors', c: 'var(--c6)' }, 7: { nm: 'Berger allemand', moto: 'Falkenrad', c: 'var(--c7)' }, 8: { nm: 'Husky', moto: 'Kaamos', c: 'var(--c8)' }, 9: { nm: 'Rottweiler', moto: 'Dubplate Motors', c: 'var(--c9)' }, 10: { nm: 'Shar-Peï', moto: 'JG Moto', c: 'var(--c10)' } };
 const CLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const QUEEN = 201, COLLECTOR = 202;
 const isUlt = n => n === 0 || n === QUEEN;
@@ -3239,61 +3239,61 @@ async function shareRace(w, wins) {
    ========================================================= */
 const CH = ['Les origines', 'Le territoire', 'Les rivaux', 'L\'épreuve', 'Le bras droit', 'La légende'];
 const STORY = {
-  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Indian qui démarrent au premier coup de kick.',
+  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Julian qui démarrent au premier coup de kick.',
     'Leur territoire, ce sont les lignes droites brûlées par le soleil. Tequila, Rusty et Wild y font leurs premiers runs, phares éteints, pour apprendre à sentir la route.',
     'Outlaw et Bandit ont longtemps roulé seuls. C\'est Rocket qui les a convaincus qu\'une meute file plus vite qu\'un loup solitaire.',
     'Pour porter les couleurs du clan, il faut tenir tête à Thunder sur trois virages sans lâcher la poignée. Beaucoup ont essayé. Peu ont réussi.',
     'Indiana et Vixen veillent sur la meute. Lui connaît chaque piste du désert, elle repère un piège à des kilomètres.',
     'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne, et Phoenix ne s\'incline que devant le King.'],
-  2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Harley-Davidson avancent en formation serrée, chrome contre chrome.',
+  2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Mercer & Kessler avancent en formation serrée, chrome contre chrome.',
     'Ils tiennent les grandes avenues et les ponts d\'acier. Brutus, Diesel et Goliath gardent l\'entrée de la ville comme des sentinelles.',
     'Valkyrie et Havoc ont fait du clan une machine de guerre sur bitume. Ici, chaque pilote connaît sa place dans la colonne.',
     'Le baptême se fait sur la grande ligne droite : tenir l\'aspiration de Kaiser jusqu\'au bout, sans jamais le doubler. Le respect avant la vitesse.',
     'Reine et Juggernaut sont les bras droits d\'Imperator : elle décide de la manœuvre, il l\'exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
     'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande. Seul le King peut lui donner un ordre.'],
-  3: ['Les American Staff ont grandi dans les orages. Leurs Buell rugissent quand le tonnerre éclate, comme pour lui répondre.',
+  3: ['Les American Staff ont grandi dans les orages. Leurs Calder rugissent quand le tonnerre éclate, comme pour lui répondre.',
     'Leur terrain, ce sont les routes de crête balayées par le vent. Flint, Jett et Mako y apprennent à rouler quand le ciel se déchire.',
     'Juno et Raptor ont fondé la tradition : on ne fuit pas la tempête, on court devant elle.',
     'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et il ne pardonne rien.',
     'Tempest et Stratos sont les deux faces de l\'orage : l\'un frappe comme la foudre, l\'autre plane au-dessus de la mêlée.',
     'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal. Lui-même n\'attend que celui du King.'],
-  4: ['Les Dobermann roulent en Ducati et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
+  4: ['Les Dobermann roulent en Castellani et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
     'Ils règnent sur les cols en lacets, là où chaque virage se négocie au millimètre. Vesper, Nero et Dante y ont gravé leurs premières traces.',
     'Tempra et Belladonna ont imposé leur règle : on ne gagne pas en criant, on gagne en sortant du virage avant les autres.',
     'L\'épreuve d\'entrée est un seul virage, la nuit, devant Isolde. Elle juge la trajectoire, pas le chrono.',
     'Seraph et Vortex sont les ombres du parrain. On ne les voit jamais arriver, on les voit seulement repartir.',
-    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati. Le parrain n\'a qu\'un seul maître : le King.'],
-  5: ['Les Bouledogues anglais roulent en Royal Enfield, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
+    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Castellani. Le parrain n\'a qu\'un seul maître : le King.'],
+  5: ['Les Bouledogues anglais roulent en Ashby & Crane, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
     'Leur domaine, ce sont les routes de campagne humides et les pavés des vieux bourgs. Puck, Wilbur et Hamish y paradent le dimanche.',
     'Tilda et Rupert ont fondé le club dans l\'arrière-salle d\'un pub. Le règlement tient sur une seule ligne : on salue toujours son adversaire.',
     'Pour obtenir l\'écusson, il faut boucler le tour du comté sous la pluie, sans une tache sur la veste. Prudence vérifie.',
     'Wallace et Sterling sont les piliers du club : l\'un pour la stratégie, l\'autre pour le panache.',
     'Kingsley a fait la course du siècle sans jamais froisser sa tunique de garde royal. Depuis, c\'est lui qu\'on appelle le Roi de la lande, mais il répond toujours qu\'il n\'y a qu\'un seul roi : le King.'],
-  6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Kawasaki filent comme des lames.',
+  6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Tsurugi filent comme des lames.',
     'Ils gardent les routes de montagne entre les temples. Tankard, Bixby et Jagger y montent la garde au lever du soleil.',
     'Kaida et Ayame ont transmis le code du clan : rester calme quand tout va trop vite.',
     'L\'épreuve se court à l\'aube, entre les cerisiers. Dreadnought attend au dernier lacet : personne ne passe sans son accord.',
     'Sovereign et Caldera, le souverain et le volcan. L\'un réfléchit, l\'autre explose, et ensemble ils ne perdent presque jamais.',
     'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière. Shogun ne s\'incline que devant la Queen.'],
-  7: ['Les Bergers allemands roulent en BMW avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
+  7: ['Les Bergers allemands roulent en Falkenrad avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
     'Leur territoire, ce sont les autoroutes sans limite et les forêts noires. Falk, Ansel et Rurik y patrouillent à vitesse constante.',
     'Greta et Volker ont écrit le premier carnet de route du clan. On y apprend tout, du pneu à la trajectoire.',
     'L\'examen d\'entrée se passe devant Sigrid, chronomètre en main : trois tours identiques au dixième près.',
     'Wotan et Reinhardt dirigent l\'escadron. Le premier trace la route, le second s\'assure que personne ne reste en arrière.',
     'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ, et qu\'il ne prend ses ordres que de la Queen.'],
-  8: ['Les Huskys viennent du Grand Nord. Leurs Yamaha démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
+  8: ['Les Huskys viennent du Grand Nord. Leurs Kaamos démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
     'Ils tracent leurs pistes sur la glace et la neige. Kiska, Tundra et Aput y apprennent à glisser sans jamais tomber.',
     'Iska et Aurore ont uni les meutes dispersées. Depuis, le clan court ensemble, comme un traîneau.',
     'Pour rejoindre le clan, il faut traverser le lac gelé de nuit, guidé seulement par les étoiles. Boreal attend sur l\'autre rive.',
     'Sval et Yukon sont les éclaireurs. Ils sentent la tempête arriver bien avant qu\'elle ne frappe.',
     'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais. Au-dessus de lui, il n\'y a que la Queen.'],
-  9: ['Les Rottweilers roulent en Triumph au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
+  9: ['Les Rottweilers roulent en Dubplate au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
     'Ils tiennent les quais du port et les rues qui vibrent la nuit. Zion, Solaro et Pimento y lancent les premières courses.',
     'Selector et Amara ont fait du clan une famille. Ici, on court pour la musique autant que pour la victoire.',
     'L\'épreuve se fait au son : finir la course avant la fin du morceau de Bassline. Pas une seconde de plus.',
     'Majesty et Zuri, la force tranquille et l\'étincelle. Leur duo fait danser tout le port.',
     'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter. Il ne baisse le volume que pour la Queen.'],
-  10: ['Les Shar-Peï roulent en CFMOTO, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
+  10: ['Les Shar-Peï roulent en JG Moto, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
     'Leur terrain, ce sont les toits, les marchés de nuit et les tunnels éclairés. Lian, Bao et Xun connaissent chaque raccourci.',
     'Nuo et Shen ont mis de l\'ordre dans les bandes rivales. Le clan a une seule règle : rester ensemble.',
     'Pour être accepté, il faut traverser le marché de nuit en pleine heure d\'affluence sans toucher un seul étal. Su observe depuis les toits.',
