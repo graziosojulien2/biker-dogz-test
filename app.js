@@ -2728,6 +2728,8 @@ function dragRun(opt) {
     if (opt.mode === 'solo' && opt.ghost) tOp = opt.ghost;
     if (opt.mode === 'replay') { tMeFixed = opt.times[0]; tOp = opt.times[1]; }
     const traceOf = (car, T) => { const s = dragState(car), r2 = mulberry(4242), pts = []; s.go = true; const dt = 1 / 60; while (s.d < L && s.t < 90) { dragAuto(s, DAI.legende, r2); dragStep(s, dt); pts.push([s.t, s.d, s.v, s.g, s.rpm]); } const k = T / s.t; return pts.map(p => [p[0] * k, p[1], p[2] / k, p[3], p[4]]); };
+    let ABD = null;
+    if (opt.mode === 'live' && B && tOp && abOn()) { const tm = [tOp, tOp]; const lg = RACE.abAll([opt.me, opt.op], tm, RACE.abState(), ev.id || 'drag'); ABD = { dMe: tm[0] - tOp, log: lg.map(o => Object.assign({ shown: 0 }, o)) }; tOp = tm[1]; }
     const trB = tOp && (B || opt.mode === 'solo') ? traceOf(B || A, tOp) : null, trA = tMeFixed ? traceOf(A, tMeFixed) : null;
     const at = (tr, t) => { if (!tr || t <= 0) return [0, 0, 0, 0.12]; let lo = 0, hi = tr.length - 1; if (t >= tr[hi][0]) return [L, tr[hi][2], tr[hi][3], 0.3]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] < t) lo = m; else hi = m; } return [tr[lo][1], tr[lo][2], tr[lo][3], tr[lo][4]]; };
     const ar = $('#arena') || document.body;
@@ -2833,10 +2835,11 @@ function dragRun(opt) {
       const ts = TS * (slow ? 0.3 : 1), dt = rdt * ts; if (phase === 'race') tSim += dt;
       // moi
       let meD, meV, meG, meR;
-      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
+      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = Math.max(1, sMe.t + rt + (ABD ? ABD.dMe : 0)); sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
         meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = Math.min(1.03, sMe.rpm + (sMe.go ? (Math.random() - 0.5) * 0.012 : 0));
         if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); DST.sh.push('tard'); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
       else { const p = at(trA, phase === 'race' ? tSim : 0); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (phase === 'race' && p[2] !== lastG) { if (lastG >= 0 && p[2] > lastG) { fx.bf = 1; fx.punch = 0.6; pop(); } lastG = p[2]; } if (tSim >= tMeFixed && !finMe) finMe = tMeFixed; }
+      if (ABD && phase === 'race') for (const o of ABD.log) if (!o.shown && meD / L >= Math.min(0.92, o.at || 0.02)) { o.shown = 1; abShow(d, { a: opt.me, b: opt.op }, o); if (o.s > 0 && o.k === 0) sMe.boost = Math.max(sMe.boost, 0.25); }
       // adversaire
       let opD = 0; if (trB) { const p = at(trB, phase === 'race' ? tSim : 0); opD = p[0]; opV = p[1]; if (tOp && tSim >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
       // ralenti photo-finish
