@@ -7,10 +7,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const byId = {}; for (const c of CARDS) byId[c.n] = c;
 const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Julian Coyote Bobber · JG Moto Fenghuang 675', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
 const HOMX = {
-  HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Mini Cooper 2010', col: 'Rouge', sign: 'Chihuahua' },
-  HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad MiniMX CRZ 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
-  HO: { n: 'HO', f: 'hom-noah', name: 'Noah', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: "L'HÉRITIER DE LA ROUTE", txt: 'Le fils du créateur, prêt à prendre la route à son tour.', moto: 'Trottinette Ninebot', col: 'Gris', sign: 'Uros, Bull Terrier miniature' },
-  HQ: { n: 'HQ', f: 'hom-quentin', name: 'Quentin', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LE COMPAGNON DE ROUTE', txt: 'Arrivé dans la meute, il en est devenu un pilier.', moto: 'Aprilia SR 50', col: 'Rouge & blanc', sign: 'Cane Corso noire' }
+  HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Citadine anglaise 2010', col: 'Rouge', sign: 'Chihuahua' },
+  HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
+  HO: { n: 'HO', f: 'hom-noah', name: 'Noah', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: "L'HÉRITIER DE LA ROUTE", txt: 'Le fils du créateur, prêt à prendre la route à son tour.', moto: 'Trottinette électrique', col: 'Gris', sign: 'Uros, Bull Terrier miniature' },
+  HQ: { n: 'HQ', f: 'hom-quentin', name: 'Quentin', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LE COMPAGNON DE ROUTE', txt: 'Arrivé dans la meute, il en est devenu un pilier.', moto: 'Scooter sportif 50', col: 'Rouge & blanc', sign: 'Cane Corso noire' }
 };
 const HIDS = ['H', 'HA', 'HN', 'HO', 'HQ'];
 const isHom = n => typeof n === 'string' && n[0] === 'H';
