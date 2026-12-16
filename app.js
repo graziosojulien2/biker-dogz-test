@@ -998,7 +998,6 @@ function viewGarage() {
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
-      <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
     </div>
   </section>`;
@@ -1352,7 +1351,7 @@ function cardModal(n, tab) {
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
   const ab = AB[c.n]; const isP = !isHom(n);
   let wait = ''; if (false && isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
-  if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
+  if (false) wait = '';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
   m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? popHTML(n) + foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
@@ -1363,7 +1362,7 @@ function cardModal(n, tab) {
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       ${window.FICHES && FICHES[n] ? '<button class="btn fbtn" id="fiche">📜 Fiche Pilote &amp; moto</button>' : ''}
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}<div class="abr">En course : ${esc(RACE.abText(c))}</div>${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
-      ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
+      
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
       <p class="note">${isHom(n) && n !== 'H' ? 'Véhicule' : 'Moto'} : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
       <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>${o > 1 && DUST[c.rar] && isP ? '<p class="note">Garde tes doublons si tu veux faire évoluer cette carte : chaque niveau en consomme.</p>' : ''}</div>`
@@ -3507,12 +3506,11 @@ P.garageHook = () => {
   const anchor = $('#gx') || $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
   const row = document.createElement('div'); row.className = 'erow plusrow';
   const todo = clanTodo().length;
-  row.innerHTML = `<button class="eb" id="pTable"><span class="pic">🎲</span><b>Aide de jeu</b><span>Partie avec les vraies cartes</span></button>
-    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
+  row.innerHTML = `<button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
     <button class="eb" id="pPhys"><span class="pic">📦</span><b>Collection en vrai</b><span>${Object.keys(st.phys || {}).length} carte${Object.keys(st.phys || {}).length > 1 ? 's' : ''} cochée${Object.keys(st.phys || {}).length > 1 ? 's' : ''}</span></button>
     ${todo ? `<button class="eb hot" id="pClan"><span class="pic">🏆</span><b>Clan complet !</b><span>Récompense à réclamer</span><em class="badge">${todo}</em></button>` : ''}`;
   anchor.insertAdjacentElement('afterend', row);
-  $('#pTable').onclick = () => route('table'); $('#pDeco').onclick = decoModal; $('#pPhys').onclick = () => physModal();
+  $('#pDeco').onclick = decoModal; $('#pPhys').onclick = () => physModal();
   const pc = $('#pClan'); if (pc) pc.onclick = () => { route('collection'); };
 };
 P.collHook = () => {
