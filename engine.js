@@ -355,7 +355,7 @@ class Battle {
     }
     for (const s of [0, 1]) for (const f of this.side[s].all) {
       if (f.ko) continue;
-      for (const x of f.fx.slice()) if (x.k === 'dot' && !x.delay && !f.ko) { this.say(`Flamme Indian : ${f.c.name} subit ${x.v} dégâts.`, 'bad'); this.damage(null, f, x.v, { fixed: true }); }
+      for (const x of f.fx.slice()) if (x.k === 'dot' && !x.delay && !f.ko) { this.say(`Flamme sauvage : ${f.c.name} subit ${x.v} dégâts.`, 'bad'); this.damage(null, f, x.v, { fixed: true }); }
     }
     for (const s of [0, 1]) {
       for (const f of this.side[s].all) {
