@@ -347,9 +347,9 @@ function profModal(p) {
   const mine = !p; st.prof = st.prof || {};
   const m = document.createElement('div'); m.className = 'modal';
   const draw = () => {
-    const P = mine ? Object.assign({ nom: (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
+    const P = mine ? Object.assign({ nom: st.pseudo || (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
     const ba = +P.ba || 0, col = ba ? CLANS[ba].c : '#f2b632', vit = (P.vit || []).map(x => nk(x)).filter(n => mine ? owned(n) : true).slice(0, 3);
-    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
+    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}${mine ? ' <button class="chip pseb" id="pfNom" aria-label="Changer de pseudo">✎ Pseudo</button>' : ''}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
       <div class="pst"><span><b>${P.w || 0}</b> victoires</span><span><b>${P.col || 0}</b>/${TOTAL} cartes</span><span><b>${P.dw || 0}</b> défis gagnés</span></div>
       <h3 class="admt">Vitrine</h3><div class="vit">${[0, 1, 2].map(i => { const n = vit[i]; return n !== undefined ? `<button class="vc ${isFoil(n) ? 'fo' : ''}" data-vi="${i}"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${foilHTML(n)}</button>` : `<button class="vc empty" data-vi="${i}" ${mine ? '' : 'disabled'}>${mine ? '+ Ajouter' : '—'}</button>`; }).join('')}</div>
       ${mine ? `<h3 class="admt">Titre</h3><div class="tis">${titles().map(([t, ok]) => `<button class="chip ${myTitle() === t ? 'on' : ''}" data-ti="${esc(t)}" ${ok ? '' : 'disabled title="À débloquer"'}>${ok ? '' : '🔒 '}${esc(t)}</button>`).join('')}</div>
@@ -359,9 +359,35 @@ function profModal(p) {
     m.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { st.prof.ti = b.dataset.ti; save(); statPush(true); sfx('flip'); draw(); });
     m.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { st.prof.ba = +b.dataset.ba; save(); statPush(true); sfx('flip'); draw(); });
     const pc = $('#pfCol', m); if (pc) pc.onclick = () => colPeek(P.nom, P.own);
+    const pn = $('#pfNom', m); if (pn) pn.onclick = e => { e.stopPropagation(); pseudoModal(draw); };
   };
   draw(); document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); if (mine && view === 'garage') keepY(viewGarage); } });
+}
+/* ---------- pseudo du joueur ---------- */
+const PSBAN = ['connard', 'conasse', 'salope', 'pute', 'putain', 'enculé', 'encule', 'batard', 'bâtard', 'merde', 'nique', 'niquer', 'fdp', 'ntm', 'pd', 'pédé', 'pede', 'tapette', 'bite', 'couille', 'chatte', 'nazi', 'hitler', 'negro', 'nègre', 'negre', 'bougnoule', 'youpin', 'fuck', 'shit', 'bitch', 'dick', 'cunt', 'admin', 'moderateur', 'modérateur', 'biker dogz'];
+function pseudoCheck(v) {
+  v = String(v || '').replace(/\s+/g, ' ').trim();
+  if (v.length < 3) return [null, '3 caractères minimum'];
+  if (v.length > 16) return [null, '16 caractères maximum'];
+  if (!/^[\p{L}\p{N} _\-.]+$/u.test(v)) return [null, 'Lettres, chiffres, espace, tiret, point ou _ seulement'];
+  const low = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0@]/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/[^a-z ]/g, '');
+  if (PSBAN.some(w => { const x = w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return x.length <= 3 ? low.split(' ').includes(x) : low.replace(/ /g, '').includes(x.replace(/ /g, '')); })) return [null, 'Ce pseudo n\'est pas autorisé'];
+  return [v, ''];
+}
+function pseudoModal(after) {
+  const m = document.createElement('div'); m.className = 'modal'; const cur = st.pseudo || (MP.me && MP.me.nom) || '';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:420px"><div class="info"><h2>✎ Ton pseudo</h2><p class="note">C'est le nom que verront tes amis : classements, défis, échanges, tournois. 3 à 16 caractères.</p>
+    <input id="psIn" maxlength="16" value="${esc(cur)}" autocomplete="off" style="width:100%;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #6b5a2a;background:#120e09;color:#fff">
+    <p class="note" id="psErr" style="color:#ff8a8a;min-height:1.2em"></p>
+    <div class="acts"><button class="btn" id="psOk">Enregistrer</button><button class="btn ghost" id="psX">Annuler</button></div></div></div>`;
+  document.body.appendChild(m); const inp = $('#psIn', m); setTimeout(() => inp.focus(), 50);
+  const close = () => m.remove(); $('#psX', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
+  inp.oninput = () => { $('#psErr', m).textContent = inp.value.trim().length >= 3 ? pseudoCheck(inp.value)[1] : ''; };
+  $('#psOk', m).onclick = async () => { const [v, err] = pseudoCheck(inp.value); if (!v) { $('#psErr', m).textContent = err; return; }
+    st.pseudo = v; save(); if (MP.me) MP.me.nom = v;
+    if (MPON() && fbUser) { try { await window.BDMP.stats(fbUser, { nom: v }); } catch (e) { toast('Pseudo enregistré ici ; il sera envoyé à tes amis à la prochaine connexion'); } }
+    sfx('flip'); toast(`Ton pseudo : ${v}`); close(); if (after) after(); };
 }
 function pickVit(i, after) {
   const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a)); const m = document.createElement('div'); m.className = 'modal';
@@ -480,6 +506,15 @@ function trProcess() {
   if (!document.querySelector('.modal,#arena,.scene')) { if (view === 'echanges') keepY(viewTrades); else if (view === 'garage' && ch) keepY(viewGarage); }
 }
 const TRS = { f: null, prof: null, want: null, give: null, busy: false };
+/* échanges : la carte s'affiche en grand avant d'être choisie */
+function trZoom(n, label, on, pick) {
+  const c = byId[n]; const m = document.createElement('div'); m.className = 'modal trz';
+  m.innerHTML = `<div class="trzb"><img src="${img(n, 1)}" alt="${esc(c.name)}"><div class="trzi"><b>${esc(c.name)}</b><small style="color:${RCOL[c.rar]}">${esc(c.rar)} · ${c.cl ? 'Clan ' + pad(c.cl) + ' ' + esc(CLANS[c.cl].nm) : ''}</small><small>P${c.P} · V${c.V} · D${c.D} · I${c.I} · M${c.M}</small><small>${esc(c.moto || '')}</small></div>
+    <div class="acts" style="justify-content:center"><button class="btn ${on ? 'ghost' : ''}" id="tzOk">${on ? '✓ Déjà choisie' : label}</button><button class="btn ghost" id="tzX">Retour</button></div></div>`;
+  document.body.appendChild(m); sfx('tap');
+  const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#tzX', m).onclick = close;
+  $('#tzOk', m).onclick = () => { close(); if (!on) { sfx('flip'); pick(); } };
+}
 const tcard = (n, attr, on, extra = '') => `<button class="tcd ${on ? 'on' : ''}" ${attr} style="--rc:${RCOL[byId[n].rar]}" aria-label="${esc(byId[n].name)}"><img loading="lazy" src="${img(n)}" alt="">${extra}</button>`;
 function viewTrades() {
   const me = fbUser.uid, L = TR.list;
@@ -507,8 +542,8 @@ function viewTrades() {
   const M = $('#main');
   M.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { TRS.f = b.dataset.f; TRS.prof = null; TRS.want = TRS.give = null; keepY(viewTrades);
     try { const r = await window.BDMP.profiles([TRS.f]); TRS.prof = r[0] || { dbl: [] }; } catch (e) { TRS.prof = { dbl: [] }; } if (view === 'echanges') keepY(viewTrades); });
-  M.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { TRS.want = +b.dataset.w; keepY(viewTrades); });
-  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { TRS.give = +b.dataset.g; keepY(viewTrades); });
+  M.querySelectorAll('[data-w]').forEach(b => b.onclick = () => trZoom(+b.dataset.w, 'Je la veux', TRS.want === +b.dataset.w, () => { TRS.want = +b.dataset.w; keepY(viewTrades); }));
+  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => trZoom(+b.dataset.g, 'Je la donne', TRS.give === +b.dataset.g, () => { TRS.give = +b.dataset.g; keepY(viewTrades); }));
   const go = $('#tGo'); if (go) go.onclick = async () => {
     const g = TRS.give, w = TRS.want, f = TRS.f; if (!isTradable(g) || !isTradable(w) || owned(g) < 1) return;
     TRS.busy = true; st.coll[g] = owned(g) - 1; if (st.coll[g] <= 0) delete st.coll[g]; save();
@@ -603,7 +638,7 @@ function admModal(p) {
 }
 async function mpInit() {
   if (!MPON() || MP.unsub) return;
-  try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp)); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
+  try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp), st.pseudo); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
   trInit(); tourInit(); statPush(true);
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
@@ -620,7 +655,7 @@ function amiPanel() {
   const amis = Object.entries(st.amis || {});
   const byS = s => MP.defis.filter(d => dState(d) === s);
   const play = byS('play'), see = byS('see'), wait = byS('wait'), done = byS('done').slice(0, 5);
-  const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
+  const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${d.mode === 'draft' ? '🎴 Draft · ' : d.mode === 'drag' ? '🏁 Drag · ' : ''}${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
   const res = d => { const r = (st.mpres || {})[d.id], x = d['x' + oppSide(d)]; return (x ? `<span class="rxb" title="Réaction de ${esc(oppName(d))}">${esc(x)}</span>` : '') + (r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''); };
   return `<div class="bpanel amip" id="amiP">
     <div class="mycode"><div><small>Ton code ami</small><b>${esc(MP.me.code)}</b></div><button class="btn ghost" id="cpCode">${navigator.share ? 'Partager' : 'Copier'}</button></div>
@@ -632,7 +667,7 @@ function amiPanel() {
       return `<div class="drow"><span class="dav">🏆</span><div><b>${esc(t.nom)}</b><small>${t.size} joueurs · ${ch ? `Vainqueur : ${esc(tourName(t, ch))}` : my ? 'À toi de jouer !' : 'En cours'}${t.mode === 'pilot' ? ' · 🏁 Pilote' : ''}</small></div><button class="btn ${my ? 'red' : 'ghost'} sm" data-tv="${t.id}">Voir</button></div>`; }).join('')}
     <button class="btn ghost" id="tNew" style="width:100%;margin:6px 0 4px">🏆 Créer un tournoi</button>
     <div class="dsec">Mes amis</div>
-    ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><button class="btn ghost" data-dc="${u}">Défier</button></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
+    ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><span class="dbtns"><button class="btn ghost sm" data-dc="${u}">Défier</button><button class="btn ghost sm" data-dd="${u}">🎴 Draft</button></span></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
     ${done.length ? `<div class="dsec">Derniers défis</div>${done.map(d => row(d, `${res(d)}<button class="btn ghost sm" data-ds="${d.id}">Revoir</button>`)).join('')}` : ''}
     <p class="note">Chacun place ses pilotes quand il veut, sans voir le placement de l'autre. La course se joue dès que les deux ont validé.</p>
   </div>`;
@@ -653,7 +688,13 @@ function bindAmi(M, teamOk) {
       defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode }); }
     catch (e) { toast('Impossible de lancer le défi (réseau ?)'); b.disabled = false; }
   });
-  M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
+  M.querySelectorAll('[data-dd]').forEach(b => b.onclick = async () => {
+    const u = b.dataset.dd, f = st.amis[u]; b.disabled = true;
+    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev, 'draft');
+      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode: 'draft' }); }
+    catch (e) { toast('Impossible de lancer le Draft (réseau ?)'); } b.disabled = false;
+  });
+  M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { const dd = MP.defis.find(x => x.id === b.dataset.dp); if (dd && dd.mode === 'draft') return defiPlace(dd); if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
   M.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.ds); if (d) defiWatch(d); });
 }
 const shuffleIds = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -668,9 +709,32 @@ function mpArena(title, d) {
   $('#quit').onclick = () => { ar.remove(); MT = null; route('combat'); };
   return ar;
 }
-function defiPlace(d) {
+/* Draft entre amis : chacun pioche dans ses propres tirages, avec la même suite de raretés (tirée du défi) */
+function draftPicks(d) {
+  return new Promise(done => {
+    let h = 7; for (const ch of String(d.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const rr = mulberry(h);
+    const W = [['Commune', 30], ['Rare', 35], ['Épique', 22], ['Ultra Rare', 10], ['Légendaire', 3]];
+    const sched = Array.from({ length: 5 }, () => { let x = rr() * 100; for (const [r, w] of W) { if ((x -= w) < 0) return r; } return 'Rare'; });
+    let leg = 0; for (let i = 0; i < 5; i++) if (sched[i] === 'Légendaire' && leg++) sched[i] = 'Ultra Rare';
+    const team = []; let round = 0, offer = [];
+    const m = document.createElement('div'); m.className = 'modal draft';
+    const deal = () => { const L = CARDS.filter(c => c.n >= 1 && c.n <= 200 && c.rar === sched[round] && !team.includes(c.n)); offer = shuffleIds(L.map(c => c.n)).slice(0, 3); };
+    const draw = () => {
+      m.innerHTML = `<div class="box pbox" style="grid-template-columns:1fr"><div class="info"><h2>🎴 Draft contre ${esc(oppName(d))} · pioche ${round + 1}/5</h2><div class="sub">Choisis 1 pilote parmi 3. Tout le monde roule en ★1. ${esc(oppName(d))} pioche dans ses propres tirages, avec les mêmes raretés que toi.</div>
+        <div class="dteam">${[0, 1, 2, 3, 4].map(i => team[i] !== undefined ? `<img src="${img(team[i])}" alt="">` : `<span style="--rc:${RCOL[sched[i]]}"></span>`).join('')}</div>
+        <div class="doffer">${offer.map(n => `<button data-d="${n}"><img src="${img(n, 1)}" alt=""><b>${esc(byId[n].name)}</b><small style="color:${RCOL[byId[n].rar]}">${byId[n].rar}</small><small>P${byId[n].P} V${byId[n].V} D${byId[n].D} I${byId[n].I} M${byId[n].M}</small></button>`).join('')}</div>
+        <div class="acts" style="justify-content:center"><button class="btn ghost" id="drX">Plus tard</button></div></div></div>`;
+      $('#drX', m).onclick = () => { m.remove(); done(null); };
+      m.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { team.push(+b.dataset.d); sfx('flip'); round++;
+        if (round < 5) { deal(); draw(); return; } m.remove(); done(team); });
+    };
+    deal(); draw(); document.body.appendChild(m);
+  });
+}
+function defiPlace(d, picks) {
+  if (d.mode === 'draft' && !picks) { draftPicks(d).then(p => { if (p) defiPlace(d, p); }); return; }
   MCTX = { kind: 'amiPlace', d }; mSel = null; TU = null;
-  MT = { evs: d.ev.map(evOf), mine: rsel.map(rcard), opp: [], hidden: true, slot: [null, null, null, null, null], res: [], ready() { return this.slot.every(x => x !== null); } };
+  MT = { evs: d.ev.map(evOf), mine: picks ? picks.map(n => RACE.racer(byId[n], [])) : rsel.map(rcard), opp: [], hidden: true, slot: [null, null, null, null, null], res: [], ready() { return this.slot.every(x => x !== null); } };
   mpArena('Défi secret', d);
   $('#goB').textContent = 'Valider mon placement';
   $('#goB').onclick = async () => {
@@ -679,7 +743,7 @@ function defiPlace(d) {
     let ch = null; if (d.mode === 'pilot') { ch = await chauffe(MT.slot.map(k => MT.mine[k]), MT.evs); if (!ch) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return; } }
     if (d.mode === 'drag') { let gh = null; try { const pl = await window.BDMP.places(d); const o = mySide(d) === 'a' ? pl.chb : pl.cha; if (o && o.length === 5) gh = o; } catch (e) {}
       ch = await dragSolo(MT.slot.map(k => MT.mine[k]), MT.evs, gh); }
-    try { await window.BDMP.place(fbUser, d, team, ch); st.teams.race = rsel.slice(); save(); }
+    try { await window.BDMP.place(fbUser, d, team, ch); if (!picks) { st.teams.race = rsel.slice(); save(); } }
     catch (e) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return toast('Envoi impossible (réseau ?)'); }
     const other = d['f' + oppSide(d)];
     if (other) { $('#arena').remove(); MT = null; defiWatch(Object.assign({}, d, { ['f' + mySide(d)]: true })); }
@@ -804,10 +868,32 @@ function gxTeam() {
   const o = (st.garOrder || []).filter(n => t.includes(n));
   return o.concat(t.filter(n => !o.includes(n))).slice(0, 5);
 }
+/* les 3 pilotes exposés dans le garage : choisis librement dans toute la collection */
+function gx3() { const g = (st.gar3 || []).map(nk).filter(gxRiderOk); const t = gxTeam(); for (const n of t) { if (g.length >= 3) break; if (!g.includes(n)) g.push(n); } return g.slice(0, 3); }
+const RORD = ['Ultime', 'Légendaire', 'Ultra Rare', 'Épique', 'Rare', 'Commune'];
+function gxPickModal(slot0) {
+  const cur = gx3(); let sel = cur.slice(), slot = slot0 == null ? 0 : slot0;
+  const all = ownedSet().map(nk).filter(gxRiderOk);
+  const m = document.createElement('div'); m.className = 'modal gpick'; m.setAttribute('role', 'dialog');
+  const draw = () => {
+    m.innerHTML = `<div class="box"><h2>🏍️ Mes 3 pilotes du garage</h2><p class="note">Touche un plateau, puis la carte à y installer. Ils sont seulement exposés : ton équipe de course ne change pas.</p>
+      <div class="gpk3">${[0, 1, 2].map(i => { const n = sel[i]; return `<button class="gpks ${slot === i ? 'on' : ''}" data-s="${i}">${n !== undefined ? `<img src="${img(n, 1)}" alt=""><b>${esc(cardOf(n).name)}</b>` : '<span>+</span><b>Vide</b>'}<em>Plateau ${i + 1}</em></button>`; }).join('')}</div>
+      <div class="gpkl">${RORD.map(r => { const L = all.filter(n => cardOf(n).rar === r).sort((a, b) => a - b); if (!L.length) return '';
+        return `<h3 style="color:${RCOL[r]}">${r} <small>${L.length}</small></h3><div class="gpkg">${L.map(n => `<button class="gpkc ${sel.includes(n) ? 'in' : ''}" data-n="${n}" style="--rc:${RCOL[r]}"><img loading="lazy" src="${img(n)}" alt=""><small>${esc(cardOf(n).name)}</small>${sel.includes(n) ? `<i>${sel.indexOf(n) + 1}</i>` : ''}</button>`).join('')}</div>`; }).join('')}</div>
+      <div class="acts" style="justify-content:center"><button class="btn" id="gpOk">Valider</button><button class="btn ghost" id="gpX">Annuler</button></div></div>`;
+    m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { slot = +b.dataset.s; sfx('tap'); keep(); });
+    m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n), j = sel.indexOf(n);
+      if (j >= 0 && j !== slot) { sel[j] = sel[slot]; } sel[slot] = n; sel = sel.filter(x => x !== undefined); if (sel.length < 3 && slot >= sel.length) slot = sel.length; else slot = Math.min(2, (slot + 1) % 3); sfx('flip'); keep(); });
+    $('#gpX', m).onclick = () => m.remove();
+    $('#gpOk', m).onclick = () => { st.gar3 = sel.slice(0, 3); save(); m.remove(); toast('Garage mis à jour'); const gx = $('#gx'); if (gx) { const tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lvlOf(st.xp)); gx.replaceWith(tmp.firstElementChild); gxInit(); } };
+  };
+  const keep = () => { const l = m.querySelector('.gpkl'), y = l ? l.scrollTop : 0; draw(); const l2 = m.querySelector('.gpkl'); if (l2) l2.scrollTop = y; };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+}
 function gxNext(lv) { return lv < 5 ? 'Niv. 5 : lampe d\'atelier' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : trophées' : lv < 20 ? 'Niv. 20 : moto de collection' : lv < 30 ? 'Niv. 30 : tapis rouge' : 'Garage complet'; }
 const gxCup = s => `<svg viewBox="0 0 40 50" style="height:${s}%"><defs><linearGradient id="gxg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".45" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs><path d="M8 4h24v10c0 9-5 15-12 15S8 23 8 14z" fill="url(#gxg)"/><path d="M8 8H3c0 6 3 9 6 9M32 8h5c0 6-3 9-6 9" fill="none" stroke="url(#gxg)" stroke-width="2.4"/><rect x="17" y="29" width="6" height="8" fill="url(#gxg)"/><rect x="10" y="37" width="20" height="5" rx="1" fill="url(#gxg)"/><rect x="7" y="42" width="26" height="6" rx="1.5" fill="#2a1d0c"/></svg>`;
 function gxHTML(lv) {
-  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, team = gxTeam(), on3 = team.slice(0, 3), subs = team.slice(3, 5);
+  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, on3 = gx3(), subs = [];
   const posters = ((window.PLUS && PLUS.posters()) || ownedSet().map(nk).filter(n => n <= 200 || n === QUEEN).sort((a, b) => rk(b) - rk(a))).filter(n => !isHom(n)).slice(0, 3);
   const nc = D.neon || (lv >= 10 ? '#ff2e88' : null);
   const seen = st.honSeen || [];
@@ -832,7 +918,7 @@ function gxHTML(lv) {
     </div></div>
     <div class="gxcap"><b>${lab[0]} Ton garage · ${lab[1]}</b><span>${esc(gxNext(lv))}</span></div>
     <span class="gxhint" id="gxhint">⟷ glisse</span>
-    ${subs.length ? `<div class="gxsub"><small>Remplaçants</small>${subs.map(n => `<button data-sub="${n}" aria-label="Remplaçant ${esc(cardOf(n).name)}"><img src="${img(n)}" alt=""></button>`).join('')}</div>` : ''}
+    <div class="gxsub"><button class="chip gxch" id="gxCh">🏍️ Choisir mes 3 pilotes</button></div>
   </div>`;
 }
 function gxInit() {
@@ -853,7 +939,8 @@ function gxInit() {
   gx.querySelectorAll('[data-pl]').forEach(p => p.addEventListener('click', () => { if (GX.sel === null) return; const r = p.querySelector('.gxr'); if (!r) { gxSwap(GX.sel, null, +p.dataset.pl); } }));
   gx.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { const v = b.dataset.po; if (v === '') { if (window.PLUS && PLUS.posterPick) PLUS.posterPick(); return; } sfx('tap'); cardModal(nk(v)); });
   gx.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => { const h = b.dataset.hon; if (owned(h)) { sfx('tap'); cardModal(h); } else toast('Carte Hommage à découvrir : 1 chance sur 5 000 par booster'); });
-  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sfx('tap'); gxSwapModal(nk(b.dataset.sub)); });
+  const gch = $('#gxCh', gx); if (gch) gch.onclick = () => { sfx('tap'); gxPickModal(0); };
+  gx.querySelectorAll('[data-pl]').forEach(p => { if (!p.querySelector('.gxr')) p.addEventListener('click', () => gxPickModal(+p.dataset.pl)); });
   // nouvelles cartes Hommage : animation d'arrivée, une seule fois
   const nw = [...gx.querySelectorAll('.gxhf.new')];
   if (nw.length) { st.honSeen = (st.honSeen || []).concat(nw.map(b => b.dataset.hon)); save();
@@ -946,7 +1033,7 @@ function viewGarage() {
   const racer = ids.find(n => !isHom(n) && n <= 200) ?? 1;
   const p = packs(), lv = lvlOf(st.xp), xp = st.xp || 0, cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
   const xpPct = Math.round((xp - cur) / (nxt - cur) * 100);
-  const nm = WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote';
+  const nm = st.pseudo || (WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote');
   const D = daily(), mDone = D.ids.filter(id => D.got[id]).length;
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
