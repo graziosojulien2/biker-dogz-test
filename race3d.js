@@ -472,6 +472,7 @@ class Race3D {
       this.P = [0, 0]; this.rate = [1 / durA, 1 / durB]; this.tEnd = [durA, durB];
       const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
       const loop = now => {
+        const fdt = (now - last) / 1000; if (tS !== null && fdt < 0.5) { this._fn = (this._fn || 0) + 1; this._fs = (this._fs || 0) + fdt; }
         const dt = Math.min(0.05, (now - last) / 1000), last0 = last; last = now; this._t = (now - t0) / 1000;
         if (tS === null && open && now - t0 >= intro) tS = now;
         const near = Math.max(this.P[0], this.P[1]) > 0.9 && Math.min(this.P[0], this.P[1]) < 1;

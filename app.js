@@ -370,11 +370,12 @@ function pseudoCheck(v) {
   v = String(v || '').replace(/\s+/g, ' ').trim();
   if (v.length < 3) return [null, '3 caractères minimum'];
   if (v.length > 16) return [null, '16 caractères maximum'];
-  if (!/^[\p{L}\p{N} _\-.]+$/u.test(v)) return [null, 'Lettres, chiffres, espace, tiret, point ou _ seulement'];
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9 _\-.]+$/.test(v)) return [null, 'Lettres, chiffres, espace, tiret, point ou _ seulement'];
   const low = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0@]/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/[^a-z ]/g, '');
   if (PSBAN.some(w => { const x = w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return x.length <= 3 ? low.split(' ').includes(x) : low.replace(/ /g, '').includes(x.replace(/ /g, '')); })) return [null, 'Ce pseudo n\'est pas autorisé'];
   return [v, ''];
 }
+const pseudoKey = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '_').replace(/[^a-z0-9_.-]/g, '').slice(0, 16);
 function pseudoModal(after) {
   const m = document.createElement('div'); m.className = 'modal'; const cur = st.pseudo || (MP.me && MP.me.nom) || '';
   m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:420px"><div class="info"><h2>✎ Ton pseudo</h2><p class="note">C'est le nom que verront tes amis : classements, défis, échanges, tournois. 3 à 16 caractères.</p>
@@ -385,6 +386,11 @@ function pseudoModal(after) {
   const close = () => m.remove(); $('#psX', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
   inp.oninput = () => { $('#psErr', m).textContent = inp.value.trim().length >= 3 ? pseudoCheck(inp.value)[1] : ''; };
   $('#psOk', m).onclick = async () => { const [v, err] = pseudoCheck(inp.value); if (!v) { $('#psErr', m).textContent = err; return; }
+    if (MPON() && fbUser && window.BDMP.claimPseudo) { const ok = $('#psOk', m); ok.disabled = true; ok.textContent = 'Vérification…';
+      const r = await window.BDMP.claimPseudo(fbUser, pseudoKey(v), st.pseudoK || null); ok.disabled = false; ok.textContent = 'Enregistrer';
+      if (r === 'taken') { $('#psErr', m).textContent = 'Ce pseudo est déjà pris par un autre joueur'; return; }
+      if (r === 'net') { $('#psErr', m).textContent = 'Vérification impossible (réseau ?). Réessaie.'; return; }
+      st.pseudoK = r === 'ok' ? pseudoKey(v) : null; }
     st.pseudo = v; save(); if (MP.me) MP.me.nom = v;
     if (MPON() && fbUser) { try { await window.BDMP.stats(fbUser, { nom: v }); } catch (e) { toast('Pseudo enregistré ici ; il sera envoyé à tes amis à la prochaine connexion'); } }
     sfx('flip'); toast(`Ton pseudo : ${v}`); close(); if (after) after(); };
@@ -640,6 +646,7 @@ async function mpInit() {
   if (!MPON() || MP.unsub) return;
   try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp), st.pseudo); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
   trInit(); tourInit(); statPush(true);
+  if (st.pseudo && !st.pseudoK && window.BDMP.claimPseudo) window.BDMP.claimPseudo(fbUser, pseudoKey(st.pseudo), null).then(r => { if (r === 'ok') { st.pseudoK = pseudoKey(st.pseudo); save(); } else if (r === 'taken') toast('Ton pseudo est déjà pris par un autre joueur : choisis-en un autre dans ton profil'); }).catch(() => {});
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
     st.amis = st.amis || {};
@@ -1105,7 +1112,7 @@ function viewGarage() {
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
-  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
+  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; delete st.gfxAuto; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -1862,7 +1869,7 @@ engineTick = (ua, ub) => { if (!ENGV) return; try {
     const g = u * 5.2, x = 0.3 + 0.68 * (g - Math.floor(g)); engSet(v, Math.min(1, x), 1); } } catch (e) {} };
 engineStop = () => { if (!ENGV) return; const V = ENGV; ENGV = null; try { const t = AC.currentTime; for (const v of [V.a, V.b]) { v.out.gain.setTargetAtTime(0, t, 0.15); setTimeout(() => { v.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); v.out.disconnect(); }, 900); } } catch (e) {} };
 /* qualité graphique */
-window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
+window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; if (st && st.gfxAuto) return st.gfxAuto; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
 async function runMatch() {
   if (!MT || !MT.ready() || MT.res.length) return;
   coachOff(); mSel = null;
@@ -1876,9 +1883,19 @@ async function runMatch() {
   MT.wins = res.filter(r => r.w === 0).length; MT.winner = MT.wins >= 3 ? 0 : 1;
   matchFinish();
 }
-function duel(r, i, sc) {
+/* la 3D (three.js, ~0,7 Mo) n'est chargée qu'au besoin, puis gardée en mémoire */
+let L3D = null;
+function load3D() {
+  if (window.R3D) return Promise.resolve(true); if (L3D) return L3D;
+  const one = src => new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  L3D = one('lib/three.min.js').then(() => one('lib/post.js').catch(() => {})).then(() => one('race3d.js')).then(() => true).catch(() => { L3D = null; return false; });
+  return L3D;
+}
+setTimeout(() => { const go = () => load3D(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else go(); }, 4000);
+async function duel(r, i, sc) {
+  if (!(r.ev && r.ev.drag)) await load3D();
   if (r.ev && r.ev.drag) return duelDrag(r, i, sc);
-  return (R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
+  return (window.R3D && R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
 }
 function duelShell(r, i, sc, three) {
   const ev = r.ev, a = r.a, b = r.b;
@@ -1943,6 +1960,7 @@ async function duel3d(r, i, sc) {
     if (R.slow && !d.querySelector('.photo')) { const p = document.createElement('div'); p.className = 'photo'; p.textContent = 'PHOTO FINISH'; view.appendChild(p); }
   }, { gate, photo });
   engineStop();
+  if (st && (st.gfx || 'auto') === 'auto' && !st.gfxAuto && R._fn > 60 && R._fs / R._fn > 0.045) { st.gfxAuto = 'eco'; save(); toast('Graphismes passés en mode Économie pour des courses plus fluides'); }
   r.ta = times[0]; r.tb = times[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
   for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]);
   await duelEnd(d, r, i, sc, () => R.destroy());

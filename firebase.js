@@ -69,6 +69,14 @@ window.BDMP = {
     await setDoc(pr, { nom, code, niv: niv || 1, maj: serverTimestamp() });
     return { uid: u.uid, nom, code };
   },
+  async claimPseudo(u, key, oldKey) {
+    const r = doc(db, 'pseudos', key);
+    try { const s = await getDoc(r); if (s.exists()) { if (s.data().uid !== u.uid) return 'taken'; }
+      else await setDoc(r, { uid: u.uid }); }
+    catch (e) { return e && e.code === 'permission-denied' ? 'norules' : 'net'; }
+    if (oldKey && oldKey !== key) { try { await deleteDoc(doc(db, 'pseudos', oldKey)); } catch (e) {} }
+    return 'ok';
+  },
   async lookup(code) {
     code = String(code || '').toUpperCase().replace(/\s+/g, ''); if (!/^BDZ-[A-Z0-9]{4}$/.test(code)) code = 'BDZ-' + code.replace(/^BDZ-?/, '');
     const c = await getDoc(doc(db, 'codes', code)); if (!c.exists()) return null;
