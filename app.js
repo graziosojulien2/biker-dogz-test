@@ -1351,7 +1351,7 @@ function cardModal(n, tab) {
   const c = cardOf(n), o = owned(n);
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
   const ab = AB[c.n]; const isP = !isHom(n);
-  let wait = ''; if (isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
+  let wait = ''; if (false && isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
@@ -1362,7 +1362,7 @@ function cardModal(n, tab) {
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       ${window.FICHES && FICHES[n] ? '<button class="btn fbtn" id="fiche">📜 Fiche Pilote &amp; moto</button>' : ''}
-      <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
+      <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}<div class="abr">En course : ${esc(RACE.abText(c))}</div>${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
       ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
       <p class="note">${isHom(n) && n !== 'H' ? 'Véhicule' : 'Moto'} : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
@@ -1797,7 +1797,7 @@ function duel(r, i, sc) {
 function duelShell(r, i, sc, three) {
   const ev = r.ev, a = r.a, b = r.b;
   const d = document.createElement('div'); d.className = 'duel' + (three ? ' d3on' : ''); d.style.setProperty('--cc', b.c.cl ? CLANS[b.c.cl].c : 'var(--gold)');
-  const card = (x, side) => `<figure class="dc ${side}"><div class="dimg"><img src="${img(x.n, 1)}" alt="${esc(x.c.name)}">${x.lv > 1 ? `<span class="lvb">★${x.lv}</span>` : ''}</div><figcaption><b>${esc(x.c.name)}</b><span>Perf. ${Math.round(RACE.perf(x, ev))}</span></figcaption><div class="dt">0,00 s</div></figure>`;
+  const card = (x, side) => `<figure class="dc ${side}"><div class="dimg"><img src="${img(x.n, 1)}" alt="${esc(x.c.name)}">${x.lv > 1 ? `<span class="lvb">★${x.lv}</span>` : ''}</div><figcaption><b>${esc(x.c.name)}</b><span>Perf. ${Math.round(RACE.perf(x, ev))}</span><span class="dab">${RACE.FAMS[RACE.abFam(x.c)].ic} ${RACE.FAMS[RACE.abFam(x.c)].nm}</span></figcaption><div class="dt">0,00 s</div></figure>`;
   const top = `<div class="dtop"><small>Épreuve ${i + 1} / 5</small><b>${esc(ev.nm)}</b><div class="sfs">${ev.ic.map(SCENES.icon).join('')}</div><small class="w">${wTxt(ev)}</small></div>`;
   d.innerHTML = three ? `<div class="d3v" id="d3v">${top}<div class="d3mini">${SCENES.outline(ev.pth)}<span class="dot dme"></span><span class="dot dop"></span></div></div>
       <div class="dcards">${card(a, 'me')}<div class="vs">VS</div>${card(b, 'op')}</div><div class="dres" id="dres"></div>
@@ -1822,6 +1822,18 @@ function duelEnd(d, r, i, sc, cleanup) {
   });
 }
 const miniPlace = (d, f) => { const path = d.querySelector('.tr-fg'); if (!path) return; const L = path.getTotalLength(); d.querySelectorAll('.dot').forEach((el, k) => { const p = path.getPointAtLength(L * f[k]); el.style.left = (p.x / 200 * 100) + '%'; el.style.top = (p.y / 80 * 100) + '%'; }); };
+/* capacités en course : déclenchements automatiques pendant la manche */
+function abOn() { return !(MCTX && MCTX.kind === 'ami'); }
+function abSt() { if (!MT) return RACE.abState(); return MT.abSt || (MT.abSt = RACE.abState()); }
+function abShow(host, r, o) {
+  if (!host || (!o.lbl && !o.s)) return; const R = [r.a, r.b], src = o.src == null ? o.k : o.src, side = src < 0 ? o.k : src, x = R[side];
+  const head = src < 0 ? '🐺 MEUTE' : `${RACE.FAMS[RACE.abFam(x.c)].ic} ${esc(x.c.ab)}`;
+  const who = o.k === 0 ? 'toi' : esc(R[o.k].c.name);
+  const v = o.s ? `<em>${who} ${o.s > 0 ? '−' : '+'}${Math.abs(o.s).toFixed(2).replace('.', ',')} s</em>` : '';
+  const el = document.createElement('div'); el.className = 'abfl ' + (side === 0 ? 'me' : 'op') + (o.s < 0 ? ' neg' : '');
+  el.innerHTML = `<small>${side === 0 ? 'Ton pilote · ' + esc(x.c.name) : esc(x.c.name)}</small><b>${head}</b><span>${esc(o.lbl)}${v}</span>`;
+  host.appendChild(el); setTimeout(() => el.classList.add('out'), 1700); setTimeout(() => el.remove(), 2100);
+}
 async function duel3d(r, i, sc) {
   const d = duelShell(r, i, sc, true); sfx('rev'); engineStart(r);
   const view = d.querySelector('#d3v'); const R = new R3D.Race3D(view);
@@ -1834,7 +1846,11 @@ async function duel3d(r, i, sc) {
   let gate = null, nitroDone = false, oppN = false;
   if (pil) gate = startLights(d, pil, r).then(res => { applyB(r, times, 0, res.me, 'start'); applyB(r, times, 1, res.op, 'start'); R.retime(0, durOf(0)); R.retime(1, durOf(1)); });
   const photo = Math.abs(r.ta - r.tb) < 0.2;
+  const AB = abOn() ? { st: abSt(), plan: RACE.abPlan(r.a, r.b), started: 0 } : null;
+  const abFire = outs => { outs.forEach((o, j) => setTimeout(() => abShow(view, r, o), j * 260)); outs.forEach(o => { if (o.s > 0) R.boost(o.k); }); R.retime(0, durOf(0)); R.retime(1, durOf(1)); if (outs.some(o => o.s)) sfx('rev'); };
   await R.run(durOf(0), durOf(1), (t, ua, ub, P) => {
+    if (AB && t > 0) { if (!AB.started) { AB.started = 1; const m = RACE.meuteStart([r.a, r.b], times, AB.st); if (m.length) abFire(m); }
+      while (AB.plan.length && P[AB.plan[0].k] >= AB.plan[0].at) { const e = AB.plan.shift(); abFire(RACE.abResolve(e, [r.a, r.b], times, AB.st, r.ev.id)); } }
     for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k] * P[k]); miniPlace(d, [ua, ub]); engineTick(ua, ub, R.spd || 0);
     if (pil && !nitroDone && P[0] > 0.28) { nitroDone = true; nitroQTE(d, pil, r).then(b => { if (R.P[0] >= 0.97) b = 0; applyB(r, times, 0, b, 'nitro'); if (b > 0) { R.boost(0); sfx('rev'); } R.retime(0, durOf(0)); }); }
     if (pil && !oppN && P[1] > pil.opN) { oppN = true; const b = pil.op ? pil.op.n : aiNitro(); applyB(r, times, 1, b, 'nitro'); if (b > 0) R.boost(1); R.retime(1, durOf(1)); }
@@ -1853,6 +1869,8 @@ async function duel2d(r, i, sc) {
   if (pil) { const tt = [r.ta, r.tb]; const st0 = await startLights(d, pil, r); applyB(r, tt, 0, st0.me, 'start'); applyB(r, tt, 1, st0.op, 'start');
     const nb = await nitroQTE(d, pil, r); applyB(r, tt, 0, nb, 'nitro'); applyB(r, tt, 1, pil.op ? pil.op.n : aiNitro(), 'nitro');
     r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb); }
+  if (abOn()) { const tt = [r.ta, r.tb]; const lg = RACE.abAll([r.a, r.b], tt, abSt(), r.ev.id); r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
+    for (let j = 0; j < lg.length; j++) { abShow(d, r, lg[j]); await pause(420); } }
   const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 2300 / spd();
   const dur = times.map(t => base * Math.min(1.3, t / fast)); const tEls = d.querySelectorAll('.dt'); const start = performance.now();
   await new Promise(res => { const step = now => { let fin = 0; const f = [0, 0];
@@ -2497,7 +2515,7 @@ function coach(o) {
   return new Promise(res => d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { coachOff(); res(b.dataset.k); }));
 }
 function offerTuto() {
-  coach({ title: 'Bienvenue au club !', text: 'Je te montre comment jouer avec un petit combat d\'entraînement. Ça prend 3 minutes, et tu gagnes un booster à la fin.', btn: 'C\'est parti', skip: 1, pos: 'bot' })
+  coach({ title: 'Bienvenue au club !', text: 'Je te montre comment jouer avec une petite course d\'entraînement. Ça prend 3 minutes, et tu gagnes un booster à la fin.', btn: 'C\'est parti', skip: 1, pos: 'bot' })
     .then(k => { if (k === 'ok') startTuto(); });
 }
 function startTuto() {
@@ -3410,7 +3428,7 @@ function tPlay() {
     return `<div class="tt ${x.ko ? 'ko' : ''}" data-k="${k}" data-i="${i}"><img src="${img(x.n)}" alt="" data-zoom="${x.n}"><div class="tti"><b>${esc(c.name)}</b><small>P${c.P} V${c.V} D${c.D} I${c.I} M${c.M}</small>
       <div class="pvb"><i style="width:${x.pv}%;background:${x.pv > 50 ? '#3fcf6a' : x.pv > 25 ? '#f2b632' : '#e34b4b'}"></i><span>${x.ko ? 'K.-O.' : x.pv + ' PV'}</span></div>
       ${x.ko ? (T[k].some(y => y.at === 'stand' && !y.ko) ? `<button class="chip sub" data-rep="${k}:${i}">Remplacer par un pilote du stand</button>` : '') : `<div class="pvbtn">${[-10, -5, -1, 1, 5, 10].map(v => `<button data-pv="${k}:${i}:${v}">${v > 0 ? '+' : ''}${v}</button>`).join('')}<button data-pvx="${k}:${i}">±…</button></div>${capState}`}
-      <details class="abd"><summary>${esc(c.ab || 'Capacité')}</summary><p>${esc(c.txt || '')}</p></details></div></div>`; };
+      <details class="abd"><summary>${esc(c.ab || 'Capacité')}</summary><p>${esc(c.txt || '')}</p><p class="abr">En course : ${esc(RACE.abText(c))}</p></details></div></div>`; };
   const stand = k => T[k].map((x, i) => ({ x, i })).filter(o => o.x.at === 'stand');
   $('#main').innerHTML = `<section class="view tbl play">
     <div class="thd"><button class="chip" id="tBack">‹ Garage</button><h1>Tour <b>${TB.turn}</b><small>/20</small></h1><button class="chip" id="tRules">📘 Règles</button></div>
@@ -3564,7 +3582,7 @@ function ficheModal(n) {
       <p>${esc(F.m)}</p>
       ${(() => { const r = (st.drec || {})[n]; return r ? `<div class="frec">🏁 Records Drag ${r.d400 ? `<span>400 m <b>${fmtT(r.d400 / 1000)}</b></span>` : ''}${r.d1000 ? `<span>1000 m <b>${fmtT(r.d1000 / 1000)}</b></span>` : ''}</div>` : ''; })()}
       <button class="fsnd" id="fsnd">🔊 <span>Écouter le moteur</span><i></i><em>▶</em></button></section>
-    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}</section>
+    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}<div class="abr">En course : ${esc(RACE.abText(c))}</div></section>
     <div class="ffoot">${isU ? '' : '<button class="btn ghost" id="fsto">📖 Histoire</button>'}<button class="btn ghost" id="fsha">📤 Partager</button></div></div>`;
   document.body.appendChild(m);
   let tm = 0, vi = 0, snd = null, sndT = 0;

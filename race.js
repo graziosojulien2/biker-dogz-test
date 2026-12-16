@@ -64,6 +64,74 @@ class Match {
     return this.res;
   }
 }
-G.RACE = { EVENTS, COST, TUNES, MAXLV, UPG, RMUL, budgetFor, racer, perf, timeOf, Match, bestPlacement };
+
+/* ---------- capacités en course : chaque capacité appartient à une famille d'effet ---------- */
+const ABG = { A: [42,123,142,152,155], B: [9,12,17,43,44,45,53,64,67,73,86,89,97,102,110,146,162,165,188,189,197,198], C: [10,24,30,35,39,88,105,116,126,129,159,164,172], D: [4,7,15,18,47,68,81,85,108,130,170], F: [5,20,72,101,109,114,121,131,136,139,141,143,154,195], K: [0], L: [202], M: [1,3,27,32,36,37,40,52,57,60,62,77,80,83,94,98,100,103,106,107,111,115,117,118,120,135,140,147,149,160,163,168,174,175,178,180,186,192,194,200], P: [25,71,78,87,91,96,112,150,173], Q: [201], R: [6,8,22,23,26,28,31,33,41,48,50,51,56,58,63,65,70,74,75,79,82,90,122,124,125,127,128,132,137,138,144,145,148,157,161,169,176,179,182,187,190,191,193], T: [2,11,13,14,16,19,21,29,34,38,49,54,55,59,61,66,69,76,84,93,99,104,113,119,133,134,151,156,166,167,171,177,181,183,184,185,196,199], Y: [46,92,95,153,158] };
+const ABF = {}; for (const k in ABG) for (const n of ABG[k]) ABF[n] = k;
+const ABP = { Commune: 4, Rare: 6, 'Épique': 8, 'Ultra Rare': 10, 'Légendaire': 12, 'Trophée': 12, Ultime: 15, Hommage: 8 };
+const FAMS = {
+  T: { nm: 'Turbo', ic: '🔥', at: 0.5, d: p => `accélération de +${p} % à mi-course` },
+  D: { nm: 'Départ canon', ic: '🚦', at: 0.06, d: p => `départ canon : +${p} % dès le feu vert` },
+  F: { nm: 'Sprint final', ic: '🏁', at: 0.72, d: p => `sprint final de +${Math.round(p * 1.6)} % s'il est derrière` },
+  R: { nm: 'Pression', ic: '🧲', at: 0.58, d: p => `ralentit l'adversaire de ${p} %` },
+  B: { nm: 'Trajectoire', ic: '🛡️', at: 0.32, d: p => `immunisé contre les ralentissements, +${Math.round(p / 2)} % en virage` },
+  M: { nm: 'Meute', ic: '🐺', at: 0.9, d: p => `+${Math.round(p / 2)} % pour les coéquipiers des manches suivantes` },
+  C: { nm: 'Contre', ic: '↩️', at: 0, d: p => `renvoie les ralentissements et gagne +${Math.round(p * 0.6)} % quand l'adversaire déclenche sa capacité` },
+  P: { nm: 'Post-combustion', ic: '♨️', at: 0.25, d: p => `3 petits boosts de +${Math.round(p * 0.4)} % répartis sur la course` },
+  A: { nm: 'Coup de poker', ic: '🎲', at: 0.5, d: p => `boost au hasard : +${Math.round(p * 0.4)} % ou +${Math.round(p * 1.8)} %` },
+  Y: { nm: 'Copie', ic: '🪞', at: 0, d: () => `copie la capacité de l'adversaire` },
+  K: { nm: 'Domination totale', ic: '👑', at: 0.45, d: p => `reprend +${p} % chaque fois qu'il est dépassé (3 fois)` },
+  Q: { nm: 'Règne des cinq', ic: '👑', at: 0.08, d: p => `immunisée contre tout ralentissement, +${p} % au départ et +5 % pour l'équipe` },
+  L: { nm: 'Mémoire des 200', ic: '🏆', at: 0.5, d: p => `copie l'effet d'une Légendaire : +${p} % à mi-course` },
+};
+const abFam = c => ABF[c.n] || 'T';
+const abPct = c => ABP[c.rar] || 6;
+const abWin = c => 0.10 + Math.max(0, (c.M || 70) - 60) / 400;   // part de course couverte (Maîtrise)
+const abText = c => { const f = FAMS[abFam(c)]; return `${f.ic} ${f.nm} — ${f.d(abPct(c))}`.replace(/%/g, '%'); };
+/* liste des déclenchements d'une manche ; side : 0 = moi, 1 = adversaire */
+function abPlan(a, b) {
+  const ev = [];
+  [a, b].forEach((x, k) => { const f = abFam(x.c);
+    if (f === 'P') [0.25, 0.5, 0.75].forEach((at, i) => ev.push({ k, at, f, i }));
+    else if (f === 'K') [0.45, 0.7, 0.88].forEach((at, i) => ev.push({ k, at, f, i }));
+    else if (f !== 'C' && f !== 'Y') ev.push({ k, at: FAMS[f].at, f }); });
+  return ev.sort((x, y) => x.at - y.at);
+}
+const hsh = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+/* applique un déclenchement : modifie times (secondes) ; renvoie ce qu'il faut afficher */
+function abResolve(e, racers, times, st, evId) {
+  const me = racers[e.k], op = racers[1 - e.k], fm = abFam(me.c), fo = abFam(op.c);
+  const p = abPct(me.c) / 100, w = abWin(me.c), T0 = times[e.k];
+  const out = []; const gain = (k, s, lbl, src = k) => { s = Math.max(0, s); times[k] = Math.max(0.5, times[k] - s); out.push({ k, s, lbl, src }); };
+  const loss = (k, s, lbl, src) => { times[k] += s; out.push({ k, s: -s, lbl, src }); };
+  const immune = fo === 'B' || fo === 'Q';
+  let f = e.f; if (f === 'L') f = 'T';
+  if (f === 'T') gain(e.k, T0 * w * p, 'Turbo');
+  else if (f === 'D' || f === 'Q') gain(e.k, T0 * w * p, f === 'Q' ? 'Règne des cinq' : 'Départ canon');
+  else if (f === 'F') { if (times[e.k] > times[1 - e.k]) gain(e.k, T0 * w * p * 1.6, 'Sprint final'); else out.push({ k: e.k, s: 0, lbl: 'En tête : pas besoin', src: e.k }); }
+  else if (f === 'B') gain(e.k, T0 * w * p * 0.5, 'Trajectoire');
+  else if (f === 'P') gain(e.k, T0 * w * p * 0.4, 'Post-combustion ' + (e.i + 1) + '/3');
+  else if (f === 'A') { const big = hsh(me.c.n + ':' + evId) % 2 === 0; gain(e.k, T0 * w * p * (big ? 1.8 : 0.4), big ? 'Jackpot !' : 'Petit coup de pouce'); }
+  else if (f === 'M') { st.meute[e.k] += abPct(me.c) / 2; out.push({ k: e.k, s: 0, lbl: 'Bonus pour les prochaines manches', src: e.k }); }
+  else if (f === 'K') { if (times[e.k] > times[1 - e.k]) gain(e.k, T0 * w * p, 'Domination'); else out.push({ k: e.k, s: 0, lbl: '', src: e.k }); }
+  else if (f === 'R') { const To = times[1 - e.k], s = To * w * p;
+    if (fo === 'C') { loss(e.k, s, 'Ralentissement renvoyé', 1 - e.k); gain(1 - e.k, To * abWin(op.c) * abPct(op.c) / 100 * 0.6, 'Contre'); }
+    else if (immune) out.push({ k: 1 - e.k, s: 0, lbl: 'Immunisé contre le ralentissement', src: 1 - e.k });
+    else loss(1 - e.k, s, 'Adversaire ralenti', e.k); }
+  /* réactions de l'adversaire : Contre (boost) et Copie (même effet) */
+  if (e.f !== 'M' && out.some(o => o.k === e.k || o.s < 0)) {
+    if (fo === 'C' && f !== 'R' && !st.cUsed[1 - e.k]) { st.cUsed[1 - e.k] = 1; gain(1 - e.k, times[1 - e.k] * abWin(op.c) * abPct(op.c) / 100 * 0.6, 'Contre'); }
+    if (fo === 'Y' && !st.yUsed[1 - e.k] && f !== 'Y') { st.yUsed[1 - e.k] = 1; const To = times[1 - e.k], q = abPct(op.c) / 100, wo = abWin(op.c);
+      if (f === 'R') { if (fm === 'B' || fm === 'Q') out.push({ k: e.k, s: 0, lbl: 'Immunisé contre le ralentissement', src: e.k }); else loss(e.k, times[e.k] * wo * q, 'Ralentissement copié', 1 - e.k); }
+      else gain(1 - e.k, To * wo * q, 'Copie'); }
+  }
+  return out;
+}
+/* bonus de Meute reçu au départ d'une manche */
+function meuteStart(racers, times, st) { const out = []; for (let k = 0; k < 2; k++) if (st.meute[k] > 0) { const s = times[k] * 0.10 * st.meute[k] / 100; times[k] = Math.max(0.5, times[k] - s); out.push({ k, s, lbl: 'Bonus de Meute des coéquipiers', src: -1 }); } return out; }
+/* tout appliquer d'un coup (résultats sans animation) */
+function abAll(racers, times, st, evId) { const log = meuteStart(racers, times, st); for (const e of abPlan(racers[0], racers[1])) log.push(...abResolve(e, racers, times, st, evId).map(o => Object.assign({ at: e.at }, o))); return log; }
+const abState = () => ({ meute: [0, 0], cUsed: [0, 0], yUsed: [0, 0] });
+G.RACE = { FAMS, abFam, abPct, abText, abPlan, abResolve, meuteStart, abAll, abState, EVENTS, COST, TUNES, MAXLV, UPG, RMUL, budgetFor, racer, perf, timeOf, Match, bestPlacement };
 if (typeof module !== 'undefined') module.exports = G.RACE;
 })(typeof window !== 'undefined' ? window : globalThis);
