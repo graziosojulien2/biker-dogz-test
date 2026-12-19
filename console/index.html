@@ -16,6 +16,7 @@
 :root{--bg:#0b0908;--bg2:#17120f;--bg3:#211a14;--ink:#f4ead8;--mute:#b3a58e;--gold:#e8b23a;--gold2:#ffd36b;--line:#3a2e22;--red:#e5484d;--green:#46a758;--blue:#4c8dff}
 *{box-sizing:border-box}
 html,body{margin:0}
+html{background:var(--bg)}
 body{background:radial-gradient(120% 60% at 50% 0,#2a1d10,var(--bg) 60%) fixed;color:var(--ink);font:500 18px/1.4 'Barlow Condensed',system-ui,sans-serif;min-height:100vh}
 a{color:var(--gold2)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -37,7 +38,7 @@ h3{margin:0 0 8px;font-size:21px}
 .card.gold{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .big{font:800 40px/1 'Barlow Condensed',sans-serif;color:var(--gold2)}
 .big small{font-size:20px;color:var(--mute);font-weight:600}
-.note{color:var(--mute);font-size:16px;margin:4px 0}
+.note{color:var(--mute);font-size:16px;margin:4px 0;overflow-wrap:anywhere}
 .bar{height:10px;border-radius:5px;background:#0008;border:1px solid var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#b77a12,var(--gold2))}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border:0;border-radius:11px;font-weight:800;font-size:17px;letter-spacing:.02em;text-decoration:none;color:#1a1006;background:linear-gradient(#ffdf7a,#f2b632 45%,#b77a12);box-shadow:inset 0 1px 0 #fff6,0 2px 0 #6b4308;cursor:pointer}
@@ -86,6 +87,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 .empty{color:var(--mute);text-align:center;padding:18px}
 .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .flex>*{flex:1;min-width:140px}
+@media(max-width:640px){.row.t{grid-template-columns:auto 1fr}.row.t>.flex{grid-column:1/-1}}
 </style>
 </head>
 <body>
