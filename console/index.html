@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Console BIKER DOGZ</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0908">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Console BDZ">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
+<style>
+:root{--bg:#0b0908;--bg2:#17120f;--bg3:#211a14;--ink:#f4ead8;--mute:#b3a58e;--gold:#e8b23a;--gold2:#ffd36b;--line:#3a2e22;--red:#e5484d;--green:#46a758;--blue:#4c8dff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% 0,#2a1d10,var(--bg) 60%) fixed;color:var(--ink);font:500 18px/1.4 'Barlow Condensed',system-ui,sans-serif;min-height:100vh}
+a{color:var(--gold2)}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:#0b0908ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header img{height:34px}
+header h1{font:400 20px 'Alfa Slab One',serif;color:var(--gold2);margin:0;flex:1;white-space:nowrap}
+header .me{color:var(--mute);font-size:15px;text-align:right;line-height:1.1}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line);background:#0b0908cc;position:sticky;top:55px;z-index:19}
+nav button{flex:none;border:1px solid transparent;background:none;border-radius:10px;padding:6px 12px;cursor:pointer;color:var(--mute);font-weight:700;font-size:17px;display:flex;gap:6px;align-items:center}
+nav button.on{color:#1a1006;background:linear-gradient(#ffdf7a,#f2b632 45%,#c48a1c)}
+nav .n{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:13px;display:inline-grid;place-items:center}
+main{max-width:1100px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+h2{font:400 26px/1.1 'Alfa Slab One',serif;color:var(--gold2);margin:6px 0 12px}
+h3{margin:0 0 8px;font-size:21px}
+.sub{color:var(--mute);margin:-6px 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
+.card.gold{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.big{font:800 40px/1 'Barlow Condensed',sans-serif;color:var(--gold2)}
+.big small{font-size:20px;color:var(--mute);font-weight:600}
+.note{color:var(--mute);font-size:16px;margin:4px 0}
+.bar{height:10px;border-radius:5px;background:#0008;border:1px solid var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b77a12,var(--gold2))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border:0;border-radius:11px;font-weight:800;font-size:17px;letter-spacing:.02em;text-decoration:none;color:#1a1006;background:linear-gradient(#ffdf7a,#f2b632 45%,#b77a12);box-shadow:inset 0 1px 0 #fff6,0 2px 0 #6b4308;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.red{background:var(--red);color:#fff;box-shadow:none}
+.btn.sm{min-height:34px;padding:0 10px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700;font-size:16px;color:var(--mute)}
+.chip.on{border-color:var(--gold);color:var(--gold2)}
+.chip b{color:var(--ink);margin-left:4px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.list{background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 12px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg3);border:1px solid var(--line);font-weight:800;color:var(--gold2)}
+.row b{display:block}
+.row small{color:var(--mute);word-break:break-all}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:14px;font-weight:800;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.t-bug{color:var(--red)} .t-idee{color:var(--gold2)} .t-avis{color:var(--blue)}
+.t-nouveau{color:var(--gold2)} .t-encours{color:var(--blue)} .t-corrige{color:var(--green)} .t-archive{color:var(--mute)}
+input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{width:100%;min-height:44px;padding:8px 12px;border-radius:11px;border:1px solid var(--line);background:#0009;color:var(--ink)}
+textarea{resize:vertical}
+label.f{display:block;font-weight:700;margin:10px 0 4px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.steps li:last-child{border-bottom:0}
+.ck{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:800;font-size:15px;cursor:pointer;background:none}
+.ck.ok{background:var(--green);border-color:var(--green);color:#fff}
+.ck.auto{cursor:default}
+.fb{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.fb p{margin:6px 0;white-space:pre-line}
+.fb .meta{color:var(--mute);font-size:15px;word-break:break-all}
+.ann{background:var(--bg2);border:1px dashed var(--gold);border-radius:16px;padding:16px;text-align:center}
+.ann h3{color:var(--gold2)}
+.d{min-width:64px;text-align:center;border-radius:12px;padding:4px 6px;background:var(--bg3);border:1px solid var(--line);font-weight:800;line-height:1.05}
+.d small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.d.late{border-color:var(--red);color:var(--red)} .d.soon{border-color:var(--gold);color:var(--gold2)} .d.done{opacity:.5}
+.modal{position:fixed;inset:0;z-index:50;background:#000c;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal .box{width:min(100%,520px);background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 30px 80px #000}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;background:#1d1813;border:1px solid var(--gold);padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px #000;max-width:90vw}
+.center{text-align:center;padding:12vh 16px}
+.center img{width:min(300px,80%)}
+.two{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:820px){.two{grid-template-columns:1fr 1fr}}
+.empty{color:var(--mute);text-align:center;padding:18px}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flex>*{flex:1;min-width:140px}
+</style>
+</head>
+<body>
+<div id="gate" class="center">
+  <img src="../img/logo.webp" alt="BIKER DOGZ">
+  <h2 style="margin-top:18px">Console</h2>
+  <p class="note" id="gMsg">Chargement…</p>
+  <div class="acts" style="justify-content:center"><button class="btn" id="gLogin" hidden>Se connecter avec Google</button><button class="btn ghost" id="gOut" hidden>Changer de compte</button></div>
+  <p class="note"><a href="../">← Retour au jeu</a></p>
+</div>
+<div id="app" hidden>
+  <header><img src="../img/logo.webp" alt=""><h1>Console</h1><div class="me"><span id="meN"></span><br><a href="#" id="out">Se déconnecter</a></div></header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<script src="console.js" type="module"></script>
+</body>
+</html>

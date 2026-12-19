@@ -129,4 +129,13 @@ window.BDMP = {
     return () => { u1(); u2(); };
   }
 };
+/* ---------- retours des joueurs et annonces (console BIKER DOGZ) ---------- */
+window.BDCOM = {
+  feedback: (u, o) => addDoc(collection(db, 'retours'), {
+    uid: u.uid, nom: String(o.nom || u.displayName || '').slice(0, 40), email: u.email || '',
+    type: o.type, texte: String(o.texte || '').slice(0, 1500), ecran: String(o.ecran || '').slice(0, 30),
+    appareil: String(navigator.userAgent || '').slice(0, 200), cree: serverTimestamp(), etat: 'nouveau'
+  }),
+  annonce: async () => { const s = await getDoc(doc(db, 'config', 'annonce')); return s.exists() ? s.data() : null; }
+};
 window.dispatchEvent(new Event('bdfb'));

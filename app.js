@@ -114,7 +114,7 @@ async function bootWeb() {
     if (started) return; started = true;
     let local = null; try { local = JSON.parse(localStorage.getItem(wKey()) || 'null'); } catch (e) {}
     let cloud = null; try { cloud = await Promise.race([fb.load(u), sleep(9000).then(() => undefined)]); } catch (e) { cloud = undefined; }
-    const go = s => { st = s; tickFree(); save(); route('garage'); setTimeout(mpInit, 300); setTimeout(giftInit, 900); };
+    const go = s => { st = s; tickFree(); save(); route('garage'); setTimeout(mpInit, 300); setTimeout(giftInit, 900); setTimeout(annInit, 1800); };
     if (cloud && local) return go((local.ts || 0) > (cloud.ts || 0) ? local : cloud);
     if (cloud || local) return go(cloud || local);
     if (cloud === undefined) { started = false; $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr;text-align:center"><div><h1>Pas de réseau</h1><p>Il faut une connexion internet pour récupérer ta progression la première fois sur cet appareil.</p><div class="acts" style="justify-content:center"><button class="btn" id="retry">Réessayer</button></div></div></div></section>`; $('#retry').onclick = () => location.reload(); return; }
@@ -605,6 +605,40 @@ function giftRun() {
   $('#giftOk', m).onclick = () => { m.remove(); GIFT.busy = false; route(reset ? 'garage' : view); if (GIFT.q.length) giftRun(); };
 }
 const ago = t => { if (!t) return 'jamais'; const d = (Date.now() - t) / 1000; return d < 120 ? 'à l\'instant' : d < 3600 ? `il y a ${Math.round(d / 60)} min` : d < 86400 ? `il y a ${Math.round(d / 3600)} h` : `il y a ${Math.round(d / 86400)} j`; };
+/* ---------- retours des joueurs + annonce (console BIKER DOGZ) ---------- */
+function fbkModal() {
+  if (!WEB || !fbUser || !window.BDCOM) return toast('Connecte-toi pour envoyer un message');
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info">
+    <h2>💬 Ton avis compte</h2><p class="note">Un bug, une idée, un avis : ton message arrive directement chez Gratzob.</p>
+    <div class="admb" id="fkT">${[['bug', '🐞 Un bug'], ['idee', '💡 Une idée'], ['avis', '⭐ Un avis']].map(([k, l], i) => `<button class="btn ${i ? 'ghost' : ''}" data-t="${k}">${l}</button>`).join('')}</div>
+    <textarea id="fkX" rows="5" maxlength="1500" style="width:100%;margin-top:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:500 17px 'Barlow Condensed',sans-serif" placeholder="Explique-nous… (pour un bug : ce que tu faisais et ce qui s'est passé)"></textarea>
+    <p class="note" id="fkM"></p>
+    <div class="acts"><button class="btn" id="fkS">Envoyer</button> <button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+  document.body.appendChild(m);
+  let type = 'bug';
+  m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { type = b.dataset.t; m.querySelectorAll('[data-t]').forEach(x => x.className = 'btn' + (x === b ? '' : ' ghost')); });
+  $('#fkS', m).onclick = async () => {
+    const t = $('#fkX', m).value.trim(); if (t.length < 3) { $('#fkM', m).textContent = 'Écris quelques mots avant d\'envoyer.'; return; }
+    $('#fkS', m).disabled = true; $('#fkM', m).textContent = 'Envoi…';
+    try { await window.BDCOM.feedback(fbUser, { type, texte: t, nom: st && st.pseudo, ecran: view }); m.remove(); toast('Merci ! Message envoyé à Gratzob'); }
+    catch (e) { $('#fkS', m).disabled = false; $('#fkM', m).textContent = 'Envoi impossible pour l\'instant. Réessaie plus tard.'; }
+  };
+  m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
+async function annInit() {
+  if (!WEB || !window.BDCOM) return;
+  let a = null; try { a = await window.BDCOM.annonce(); } catch (e) { return; }
+  if (!a || !a.actif || !a.texte || !a.id) return;
+  let vu = ''; try { vu = localStorage.getItem('bdz.annonce') || ''; } catch (e) {}
+  if (vu === a.id || document.querySelector('.modal')) return;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:480px;text-align:center"><div class="info">
+    <h2 style="justify-content:center">📣 ${esc(a.titre || 'Message de Gratzob')}</h2><p style="white-space:pre-line">${esc(a.texte)}</p>
+    <div class="acts" style="justify-content:center"><button class="btn" id="annOk">C'est noté !</button></div></div></div>`;
+  document.body.appendChild(m);
+  $('#annOk', m).onclick = () => { try { localStorage.setItem('bdz.annonce', a.id); } catch (e) {} m.remove(); };
+}
 let ADM = { list: null, err: '', q: '', cand: null };
 function admCand() {
   if (!ADM.cand) return '';
@@ -1103,7 +1137,7 @@ function viewGarage() {
     <div class="sec"><h2 class="sh">Les 10 clans</h2><div class="clans">${CLS.map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
-      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div><p class="note" style="margin-top:10px"><a href="confidentialite.html" style="color:var(--gold2)">Confidentialité</a> · <a href="suppression.html" style="color:var(--gold2)">Supprimer mon compte</a> · <a href="testeur.html" style="color:var(--gold2)">Devenir testeur Android</a></p>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="fbk">💬 Signaler un bug ou une idée</button> <button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div><p class="note" style="margin-top:10px"><a href="confidentialite.html" style="color:var(--gold2)">Confidentialité</a> · <a href="suppression.html" style="color:var(--gold2)">Supprimer mon compte</a> · <a href="testeur.html" style="color:var(--gold2)">Devenir testeur Android</a></p>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
     </div>
     </div>
@@ -1123,6 +1157,7 @@ function viewGarage() {
   bindMissions($('#main')); $('#tutoB').onclick = startTuto;
   $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
+  if (WEB && $('#fbk')) $('#fbk').onclick = fbkModal;
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
   $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; delete st.gfxAuto; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
