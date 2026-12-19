@@ -91,6 +91,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
       allow delete: if signed() && resource.data.uid == request.auth.uid;
     }
+    // Demandes pour devenir testeur Android (page testeur.html).
+    match /candidatures/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || admin());
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'android', 'cree', 'etat'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.android == true && request.resource.data.etat == 'nouveau'
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 30;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat'])
+        && request.resource.data.etat in ['nouveau', 'ajoute', 'refuse'];
+      allow delete: if admin();
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

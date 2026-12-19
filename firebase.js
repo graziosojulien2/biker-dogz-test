@@ -55,7 +55,12 @@ window.BDADM = {
   },
   gift: (to, kind, n, msg) => addDoc(collection(db, 'cadeaux'), { to, kind, n: n | 0, msg: msg || '', cree: Date.now() }),
   gifts: (u, cb) => onSnapshot(query(collection(db, 'cadeaux'), where('to', '==', u.uid)), qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() }))), () => {}),
-  done: id => deleteDoc(doc(db, 'cadeaux', id))
+  done: id => deleteDoc(doc(db, 'cadeaux', id)),
+  async candidatures() {
+    const qs = await getDocs(collection(db, 'candidatures'));
+    return qs.docs.map(d => { const x = d.data(); return { uid: d.id, email: x.email || '', nom: x.nom || '', etat: x.etat || 'nouveau', cree: x.cree && x.cree.toMillis ? x.cree.toMillis() : 0 }; });
+  },
+  candEtat: (uid, etat) => updateDoc(doc(db, 'candidatures', uid), { etat })
 };
 
 /* ---------- multijoueur : profils, codes amis, défis ---------- */

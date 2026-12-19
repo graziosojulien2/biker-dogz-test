@@ -87,7 +87,8 @@ function loginScreen(msg) {
     <p style="margin-left:auto;margin-right:auto">Connecte-toi avec ton compte Google : ta collection, tes cartes améliorées et ta progression sont enregistrées en ligne et te suivent sur tous tes appareils.</p>
     <div class="acts" style="justify-content:center"><button class="btn" id="gLogin"><svg width="18" height="18" viewBox="0 0 48 48" style="vertical-align:-3px;margin-right:6px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Se connecter avec Google</button></div>
     <p class="note" id="gMsg" style="margin-top:14px">${msg || ''}</p>
-    <p class="note" style="margin-top:22px">Pas encore installée ? <a href="installer.html" style="color:var(--gold2)">Installer l'appli sur ton téléphone</a></p></div></div></section>`;
+    <p class="note" style="margin-top:22px">Pas encore installée ? <a href="installer.html" style="color:var(--gold2)">Installer l'appli sur ton téléphone</a></p>
+    <p class="note" style="margin-top:8px">📱 Tu as un Android ? <a href="testeur.html" style="color:var(--gold2)">Deviens testeur sur Google Play</a></p></div></div></section>`;
   $('#gLogin').onclick = async () => {
     $('#gMsg').textContent = 'Connexion en cours…';
     try { await (await fbReady()).login(); } catch (e) { $('#gMsg').textContent = 'La connexion n\'a pas abouti (' + (e && e.code || 'erreur') + '). Réessaie.'; }
@@ -604,7 +605,15 @@ function giftRun() {
   $('#giftOk', m).onclick = () => { m.remove(); GIFT.busy = false; route(reset ? 'garage' : view); if (GIFT.q.length) giftRun(); };
 }
 const ago = t => { if (!t) return 'jamais'; const d = (Date.now() - t) / 1000; return d < 120 ? 'à l\'instant' : d < 3600 ? `il y a ${Math.round(d / 60)} min` : d < 86400 ? `il y a ${Math.round(d / 3600)} h` : `il y a ${Math.round(d / 86400)} j`; };
-let ADM = { list: null, err: '', q: '' };
+let ADM = { list: null, err: '', q: '', cand: null };
+function admCand() {
+  if (!ADM.cand) return '';
+  const N = ADM.cand.filter(c => c.etat === 'nouveau').sort((a, b) => a.cree - b.cree), A = ADM.cand.filter(c => c.etat === 'ajoute').length;
+  return `<div class="bpanel" style="margin:0 0 16px"><h3 style="margin:0 0 6px">📱 Demandes de testeurs Android</h3>
+    <p class="note">${N.length} nouvelle${N.length > 1 ? 's' : ''} demande${N.length > 1 ? 's' : ''} · ${A} déjà ajouté${A > 1 ? 's' : ''}. Page publique : bikerdogz.fr/testeur.html</p>
+    ${N.length ? `<div class="admL">${N.map(c => `<article class="apl"><header><span class="aav">${esc((c.nom || c.email || '?').slice(0, 1).toUpperCase())}</span><div><b>${esc(c.nom || 'Sans prénom')}</b><small>${esc(c.email)} · ${ago(c.cree)}</small></div><button class="btn sm" data-cand="${c.uid}">Ajouté ✓</button></header></article>`).join('')}</div>
+    <div class="acts"><button class="btn ghost sm" id="candCp">Copier les ${N.length} adresse${N.length > 1 ? 's' : ''}</button></div>` : ''}</div>`;
+}
 async function viewAdmin(reload) {
   const draw = () => {
     const L = (ADM.list || []).filter(p => !ADM.q || (p.nom + ' ' + p.email).toLowerCase().includes(ADM.q.toLowerCase())).sort((a, b) => b.maj - a.maj);
@@ -612,6 +621,7 @@ async function viewAdmin(reload) {
     $('#main').innerHTML = `<section class="view adm">
       <div class="admh"><div><h1>Panneau admin</h1><p class="note">Visible uniquement par toi. Les cadeaux arrivent chez le joueur à sa prochaine ouverture de l'appli (ou tout de suite s'il joue).</p></div><button class="btn ghost sm" id="admR" aria-label="Actualiser" title="Actualiser">↻</button></div>
       ${ADM.err ? `<p class="bpanel note">${esc(ADM.err)}</p>` : !ADM.list ? '<p class="note">Chargement des joueurs…</p>' : `
+      ${admCand()}
       <div class="admst"><span><b>${ADM.list.length}</b> joueurs</span><span><b>${act7}</b> actifs cette semaine</span></div>
       <input class="admq" id="admQ" type="search" placeholder="Chercher un joueur (nom ou e-mail)" value="${esc(ADM.q)}">
       <div class="admL">${L.map(p => { const S = p.s || {}; const cards = Object.keys(S.coll || {}).filter(k => S.coll[k] > 0).length + (S.hom || []).length + Object.values(S.homx || {}).reduce((a, x) => a + x.length, 0);
@@ -622,8 +632,11 @@ async function viewAdmin(reload) {
     $('#admR').onclick = () => viewAdmin(true);
     const q = $('#admQ'); if (q) q.oninput = () => { ADM.q = q.value; const pos = q.selectionStart; draw(); const q2 = $('#admQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
     $('#main').querySelectorAll('[data-u]').forEach(b => b.onclick = () => admModal(ADM.list.find(p => p.uid === b.dataset.u)));
+    $('#main').querySelectorAll('[data-cand]').forEach(b => b.onclick = async () => { b.disabled = true; try { await window.BDADM.candEtat(b.dataset.cand, 'ajoute'); const c = ADM.cand.find(x => x.uid === b.dataset.cand); if (c) c.etat = 'ajoute'; toast('Marqué comme ajouté'); draw(); } catch (e) { b.disabled = false; toast('Impossible (réseau ou règles Firebase)'); } });
+    const cp = $('#candCp'); if (cp) cp.onclick = () => { const t = ADM.cand.filter(c => c.etat === 'nouveau').map(c => c.email).join(', '); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Adresses copiées')).catch(() => prompt('Adresses à copier :', t)); };
   };
-  if (!ADM.list || reload) { ADM.err = ''; ADM.list = null; draw(); try { ADM.list = await window.BDADM.players(); } catch (e) { ADM.err = 'Impossible de lire les joueurs : les règles de sécurité Firebase ne sont peut-être pas encore à jour.'; } }
+  if (!ADM.list || reload) { ADM.err = ''; ADM.list = null; draw(); try { ADM.list = await window.BDADM.players(); } catch (e) { ADM.err = 'Impossible de lire les joueurs : les règles de sécurité Firebase ne sont peut-être pas encore à jour.'; }
+    try { ADM.cand = window.BDADM.candidatures ? await window.BDADM.candidatures() : null; } catch (e) { ADM.cand = null; } }
   if (view === 'admin') draw();
 }
 function admModal(p) {
@@ -1090,7 +1103,7 @@ function viewGarage() {
     <div class="sec"><h2 class="sh">Les 10 clans</h2><div class="clans">${CLS.map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
-      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div><p class="note" style="margin-top:10px"><a href="confidentialite.html" style="color:var(--gold2)">Confidentialité</a> · <a href="suppression.html" style="color:var(--gold2)">Supprimer mon compte</a></p>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div><p class="note" style="margin-top:10px"><a href="confidentialite.html" style="color:var(--gold2)">Confidentialité</a> · <a href="suppression.html" style="color:var(--gold2)">Supprimer mon compte</a> · <a href="testeur.html" style="color:var(--gold2)">Devenir testeur Android</a></p>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
     </div>
     </div>
